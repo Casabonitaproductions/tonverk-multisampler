@@ -1,0 +1,1114 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>tonverk-multisampler</title>
+<style>
+  :root {
+    color-scheme: dark;
+    --bg: #0a0a0c; --panel: #121216; --panel-2: #17171c; --line: #24242b;
+    --ink: #ecebe7; --ink-dim: #8b8b95; --accent: #f0a35e; --ok: #5ed6a4;
+    --bad: #ff8a7a;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background:
+      radial-gradient(1100px 460px at 85% -10%, rgba(240,163,94,.08), transparent 60%),
+      var(--bg);
+    color: var(--ink); font-family: ui-sans-serif, -apple-system, "Segoe UI", Inter, Roboto, sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+  .wrap { max-width: 1120px; margin: 0 auto; padding: 34px 26px 70px; }
+  a { color: inherit; }
+  .topbar { display: flex; align-items: center; gap: 14px; margin-bottom: 30px;
+            font-family: ui-monospace, Menlo, monospace; font-size: 11.5px; color: var(--ink-dim); }
+  .topbar a { text-decoration: none; border: 1px solid var(--line); border-radius: 7px;
+              padding: 5px 10px; background: var(--panel); }
+  .topbar a:hover { color: var(--ink); border-color: #33333c; }
+  h1 { font-size: 20px; margin: 0 0 6px; font-weight: 600; }
+  .sub { color: var(--ink-dim); font-size: 12.5px; font-family: ui-monospace, Menlo, monospace; }
+  .sub b { color: var(--accent); font-weight: 500; }
+
+  .panel { border: 1px solid var(--line); background: var(--panel); border-radius: 13px; padding: 16px 18px; }
+  .rowhead { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin: 34px 0 12px; }
+  .rowhead h2 { font-size: 10.5px; letter-spacing: .18em; text-transform: uppercase;
+                color: var(--ink-dim); font-weight: 600; margin: 0; }
+  .rowhead .hint { font-size: 11.5px; color: #8b8b95; font-family: ui-monospace, Menlo, monospace; }
+
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(310px, 1fr)); gap: 12px; }
+  .card { border: 1px solid var(--line); background: var(--panel-2); border-radius: 12px;
+          padding: 14px 15px; display: flex; flex-direction: column; gap: 9px; }
+  .card .name { font-size: 14.5px; font-weight: 550; word-break: break-word; }
+  .card .meta { font-size: 11.5px; color: var(--ink-dim); font-family: ui-monospace, Menlo, monospace;
+                display: flex; flex-wrap: wrap; gap: 4px 10px; }
+  .card .meta .ok { color: var(--ok); }
+  .card .meta .bad { color: var(--bad); }
+  .actions { display: flex; gap: 8px; margin-top: 2px; }
+  button { font-family: inherit; font-size: 12px; padding: 6px 12px; border-radius: 7px; cursor: pointer;
+           border: 1px solid var(--line); background: #1d1d23; color: var(--ink); }
+  button:hover:not(:disabled) { border-color: #3a3a45; }
+  button.primary { background: var(--accent); border-color: var(--accent); color: #17130e; font-weight: 600; }
+  button.primary:hover:not(:disabled) { background: #f7b274; }
+  button:disabled { opacity: .5; cursor: default; }
+  button.ghost { background: transparent; color: var(--ink-dim); }
+
+  .empty { border: 1px dashed var(--line); border-radius: 12px; padding: 22px 18px;
+           color: var(--ink-dim); font-size: 12.5px; line-height: 1.65; }
+  .empty code { color: var(--ink); font-family: ui-monospace, Menlo, monospace; font-size: 12px; }
+
+  .pathline { display: flex; gap: 8px; margin-top: 12px; }
+  .pathline input { flex: 1; background: #0e0e11; border: 1px solid var(--line); border-radius: 8px;
+                    color: var(--ink); padding: 8px 11px; font-family: ui-monospace, Menlo, monospace; font-size: 12px; }
+
+  .lift { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 22px; padding: 6px;
+          border: 1px solid var(--line); background: var(--panel); border-radius: 11px; width: fit-content; }
+  .lift button { border: 1px solid transparent; background: transparent; color: var(--ink-dim);
+                 padding: 5px 11px; font-size: 12px; border-radius: 8px; }
+  .lift button:hover { color: var(--ink); background: #1c1c22; }
+  .lift button.on { color: var(--accent); border-color: rgba(240,163,94,.45);
+                    background: rgba(240,163,94,.09); }
+  .lift .tag { align-self: center; font-size: 10.5px; letter-spacing: .12em; text-transform: uppercase;
+               color: #6d6d78; padding: 0 8px 0 4px; font-family: ui-monospace, Menlo, monospace; }
+
+  .opts { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 18px; margin-top: 12px;
+          border: 1px solid var(--line); background: var(--panel); border-radius: 12px; padding: 12px 16px; }
+  .opts .lab { font-size: 11.5px; color: var(--ink-dim); font-family: ui-monospace, Menlo, monospace; }
+  .opts label { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--ink-dim);
+                white-space: nowrap; }
+  .opts select, .opts input { background: #0e0e11; border: 1px solid var(--line); border-radius: 7px;
+                              color: var(--ink); padding: 5px 7px; font-family: ui-monospace, Menlo, monospace;
+                              font-size: 12px; line-height: 1.2; }
+  .opts input[type=number] { width: 68px; text-align: right; }
+  .opts input[type=checkbox] { width: 14px; height: 14px; margin: 0; accent-color: var(--accent); }
+  .opts .note { margin-left: auto; font-size: 11px; color: #85858f; font-family: ui-monospace, Menlo, monospace; }
+
+  .drop { margin-top: 12px; border: 1px dashed var(--line); border-radius: 12px; padding: 14px 16px;
+          display: flex; flex-wrap: wrap; gap: 12px 18px; align-items: center; background: var(--panel); }
+  .drop.over { border-color: var(--accent); background: rgba(240,163,94,.06); }
+  .drop .txt { display: flex; flex-direction: column; gap: 3px; flex: 1; min-width: 220px; }
+  .drop .txt strong { font-size: 13px; font-weight: 550; }
+  .drop .txt span { font-size: 11.5px; color: #9a9aa4; font-family: ui-monospace, Menlo, monospace; }
+  .drop .up { flex-basis: 100%; display: none; margin-top: 8px; }
+  .drop .up .bar { height: 4px; background: #202027; border-radius: 3px; overflow: hidden; }
+  .drop .up .fill { height: 100%; width: 0; background: linear-gradient(90deg, var(--ok), var(--accent)); transition: width .25s ease; }
+  .drop .up span { display: block; margin-top: 6px; font-size: 11px; color: var(--ink-dim);
+                   font-family: ui-monospace, Menlo, monospace; }
+
+  .hist { border: 1px solid var(--line); background: var(--panel); border-radius: 12px; overflow: hidden; }
+  .hist .row { display: grid; grid-template-columns: 118px 96px minmax(0, 1fr) 72px; gap: 12px; align-items: center;
+               padding: 8px 14px; font-size: 12px; border-top: 1px solid var(--line); }
+  .hist .row:first-child { border-top: 0; }
+  .hist .row:nth-child(odd) { background: rgba(255,255,255,.012); }
+  .hist .t { color: #85858f; font-family: ui-monospace, Menlo, monospace; font-size: 11px; }
+  .hist .ev { font-family: ui-monospace, Menlo, monospace; font-size: 11px; }
+  .hist .ev.up { color: var(--accent); }
+  .hist .ev.ok { color: var(--ok); }
+  .hist .ev.ko { color: var(--bad); }
+  .hist .ev.del { color: #b9b9c4; }
+  .hist .nm { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .hist .sz { color: #9a9aa4; font-family: ui-monospace, Menlo, monospace; font-size: 11px; text-align: right; }
+  .hist .empty { padding: 16px; color: var(--ink-dim); font-size: 12px; }
+
+  .player { border: 1px solid var(--line); background: var(--panel); border-radius: 12px; padding: 14px 16px; }
+  .pbar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; margin-bottom: 14px; }
+  .pbar select { background: #0e0e11; border: 1px solid var(--line); border-radius: 7px;
+                 color: var(--ink); padding: 6px 8px; font-family: ui-monospace, Menlo, monospace; font-size: 12px; }
+  .pbar .oct { font-family: ui-monospace, Menlo, monospace; font-size: 12px; color: var(--ink-dim); min-width: 34px; text-align: center; }
+  .piano { position: relative; height: 132px; max-width: 620px; display: flex; gap: 2px; user-select: none; touch-action: none; }
+  .piano .w { flex: 1; background: linear-gradient(180deg, #f4f1ea, #ded9cf); border-radius: 0 0 7px 7px;
+              border: 1px solid #34343c; border-top: 0; color: #4a453c; font-size: 10px; font-family: ui-monospace, Menlo, monospace;
+              display: flex; align-items: flex-end; justify-content: center; padding-bottom: 6px; cursor: pointer; }
+  .piano .w:active, .piano .w.on { background: linear-gradient(180deg, #f7b274, #e79a55); }
+  .piano .b { position: absolute; top: 0; width: 34px; height: 80px; background: linear-gradient(180deg, #2a2a31, #121216);
+              border: 1px solid #000; border-radius: 0 0 5px 5px; z-index: 2; cursor: pointer; }
+  .piano .b:active, .piano .b.on { background: linear-gradient(180deg, #f0a35e, #b9772f); }
+  .conv-list { max-height: 220px; overflow: auto; border: 1px solid var(--line); border-radius: 8px;
+               padding: 8px 10px; margin: 8px 0; font-size: 12px; font-family: ui-monospace, Menlo, monospace; }
+  .conv-list label { display: flex; gap: 8px; align-items: center; padding: 3px 0; cursor: pointer; }
+  .conv-list .fx { color: var(--ink-dim); }
+  .rebuild { border: 1px solid var(--line); background: var(--panel); border-radius: 11px;
+             padding: 12px 14px; margin-top: 12px; }
+  .rebuild .rbtitle { font-weight: 600; margin-right: 6px; }
+  .rebuild .hint { display: block; margin-top: 8px; }
+  .trashbar { margin-top: 10px; border: 1px dashed var(--line); border-radius: 9px; padding: 8px 12px;
+              font-size: 12px; color: var(--ink-dim); display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+  .trashbar b { color: var(--ink); font-weight: 500; }
+  .rebuild select { max-width: 460px; }
+  .rebuild select[multiple] { min-width: 320px; height: auto; }
+  .rebuild .row { display: flex; gap: 12px; align-items: flex-start; flex-wrap: wrap; }
+  .est-line { font-size: 11.5px; color: var(--ink-dim); font-family: ui-monospace, Menlo, monospace; }
+  .est-line b { color: var(--ink); font-weight: 500; }
+  .link { background: none; border: 0; padding: 0; color: var(--accent); cursor: pointer; font-size: 11.5px;
+          font-family: ui-monospace, Menlo, monospace; text-decoration: underline dotted; }
+
+  .job { margin-top: 26px; }
+  .bar { height: 5px; background: #202027; border-radius: 3px; overflow: hidden; margin-top: 10px; }
+  .fill { height: 100%; width: 0; background: linear-gradient(90deg, var(--ok), var(--accent)); transition: width .4s ease; }
+  .jobline { display: flex; justify-content: space-between; font-size: 11.5px;
+             font-family: ui-monospace, Menlo, monospace; color: var(--ink-dim); }
+  pre.log { margin: 12px 0 0; max-height: 190px; overflow: auto; background: #0c0c10;
+            border: 1px solid var(--line); border-radius: 9px; padding: 10px 12px;
+            font-size: 11.5px; line-height: 1.55; color: #b9b9c4; white-space: pre-wrap; }
+  footer { margin-top: 48px; padding-top: 16px; border-top: 1px solid var(--line);
+           color: #6d6d78; font-size: 11.5px; font-family: ui-monospace, Menlo, monospace;
+           display: flex; flex-wrap: wrap; gap: 8px 22px; justify-content: space-between; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="topbar">
+    <a href="#" id="back">← Atelier</a>
+    <span id="host"></span>
+    <span style="margin-left:auto" id="ver">—</span>
+  </div>
+
+  <h1>Tonverk · pack Kontakt → instrument natif</h1>
+  <div class="sub">.nki Kontakt 1–8 (WAV / NCW) → <b>.elmulti</b> + WAV 48 kHz / 24 bits, prêts pour <b>USER/MULTI-SAMPLED INSTRUMENTS</b></div>
+
+  <div class="job panel" id="jobpanel" style="display:none">
+    <div class="jobline"><span id="jobname">—</span><span id="jobpct">0 %</span></div>
+    <div class="bar"><div class="fill" id="jobfill"></div></div>
+    <pre class="log" id="joblog"></pre>
+  </div>
+
+  <div class="lift" id="lift"></div>
+
+  <div class="opts">
+    <span class="lab">Comme l'Auto Sampler</span>
+    <label>1 sample tous les
+      <select id="opt-step">
+        <option value="1">1 demi-ton</option>
+        <option value="2">2</option>
+        <option value="3" selected>3 demi-tons</option>
+        <option value="4">4</option>
+        <option value="6">6</option>
+        <option value="12">12 (une octave)</option>
+      </select>
+    </label>
+    <label>· <select id="opt-vel">
+        <option value="1" selected>1 couche de vélocité</option>
+        <option value="2">2 couches</option>
+        <option value="3">3 couches</option>
+        <option value="0">toutes (Kontakt)</option>
+      </select>
+    </label>
+    <label>· longueur max
+      <input id="opt-length" type="number" min="0" step="0.5" value="0" style="width:64px"> s
+    </label>
+    <label>· forme
+      <select id="opt-naming">
+        <option value="note" selected>bibliothèque — 1 WAV par note</option>
+        <option value="chain">autosampler — 1 chaîne</option>
+        <option value="index">courte — Nom-001.wav</option>
+      </select>
+    </label>
+    <label><input id="opt-mono" type="checkbox"> mono</label>
+    <label title="Coupe le silence avant l'attaque : la note part à l'instant de l'appui."><input id="opt-onset" type="checkbox"> garder le silence d'attaque</label>
+  </div>
+
+  <div class="drop" id="drop">
+    <div class="txt">
+      <strong>Déposer un pack</strong>
+      <span>archive .zip / .rar / .7z / .tar.gz, ou le dossier Kontakt complet — glissé ici ou choisi</span>
+    </div>
+    <div class="actions" style="margin:0">
+      <button class="primary" id="pick-zip">Choisir une archive</button>
+      <button class="ghost" id="pick-dir">Choisir un dossier</button>
+    </div>
+    <div class="up" id="up">
+      <div class="bar"><div class="fill" id="upfill"></div></div>
+      <span id="uptext"></span>
+    </div>
+  </div>
+  <input type="file" id="f-zip" accept=".zip,.rar,.7z,.tar,.gz,.tgz,.bz2,.xz" style="display:none">
+  <input type="file" id="f-dir" webkitdirectory multiple style="display:none">
+
+  <div class="rowhead">
+    <h2>Packs à convertir</h2>
+    <span class="hint" id="inbox">—</span>
+  </div>
+  <div class="grid" id="packs"></div>
+  <div class="trashbar" id="trashbar" hidden></div>
+  <div class="pathline">
+    <input id="freepath" placeholder="ou un chemin précis : /chemin/vers/Mon Pack.nki">
+    <button id="goconvert">Convertir</button>
+  </div>
+
+  <div class="rowhead">
+    <h2>Instruments prêts</h2>
+    <span class="hint" id="outdir">—</span>
+  </div>
+  <div class="grid" id="outputs"></div>
+
+  <div class="rebuild" id="conv" hidden>
+    <div class="pbar">
+      <span class="rbtitle" id="conv-title"></span>
+      <select id="conv-mic"><option value="auto">micro auto</option><option value="a">micro a</option><option value="b">micro b</option></select>
+      <select id="conv-vel"><option value="max">couche la plus forte</option><option value="min">couche la plus douce</option><option value="mid">couche médiane</option></select>
+      <select id="conv-rr"><option value="first">1 round-robin</option><option value="all">tous les round-robins</option></select>
+      <button id="conv-go" class="primary">Convertir la sélection</button>
+      <button id="conv-close" class="ghost">fermer</button>
+      <span class="hint" id="conv-state"></span>
+    </div>
+    <div class="conv-list" id="conv-list"></div>
+    <span class="hint">Chaque instrument produit son propre dossier. Micro, couche de vélocité et round-robin réduisent la matière <b>avant</b> conversion : sur un pack de 12 Go, une seule couche et un seul round-robin font passer le travail de 4 380 samples à 96.</span>
+  </div>
+
+  <div class="rebuild" id="rebuild" hidden>
+    <div class="pbar">
+      <span class="rbtitle" id="rb-title"></span>
+      <select id="rb-folder" multiple size="6"></select>
+      <select id="rb-mode">
+        <option value="pitch">instrument — hauteurs mesurées</option>
+        <option value="kit">kit — one-shots</option>
+      </select>
+      <button id="rb-go" class="primary">Reconstruire</button>
+      <button id="rb-close" class="ghost">fermer</button>
+      <span class="hint" id="rb-state"></span>
+    </div>
+    <span class="hint" id="rb-help"></span>
+    <span class="hint">Ctrl-clic pour choisir plusieurs dossiers : une sortie sera produite par dossier.</span>
+  </div>
+
+  <div class="rowhead">
+    <h2>Écouter</h2>
+    <span class="hint">une octave · maintenir = tenue · touches A W S E D F T G Y H U J K</span>
+  </div>
+  <div class="player">
+    <div class="pbar">
+      <select id="pl-inst"></select>
+      <button id="pl-chord" class="ghost">accords : off</button>
+      <select id="pl-quality"><option value="maj">majeur</option><option value="min">mineur</option></select>
+      <button id="pl-oct-d" class="ghost">− octave</button>
+      <span class="oct" id="pl-oct">C3</span>
+      <button id="pl-oct-u" class="ghost">+ octave</button>
+      <span class="hint" id="pl-state"></span>
+    </div>
+    <div class="piano" id="piano"></div>
+  </div>
+
+  <div class="rowhead">
+    <h2>Historique</h2>
+    <span class="hint">chargements, conversions, suppressions</span>
+  </div>
+  <div class="hist" id="hist"></div>
+
+  <footer>
+    <span>moteur ConvertWithMoss 21 · contrôle 48 kHz / 24 bits / boucles / nommage Elektron</span>
+    <span id="foottime">—</span>
+  </footer>
+</div>
+
+<script>
+const $ = (id) => document.getElementById(id);
+const BASE = location.pathname.replace(/[^/]*$/, "");
+const api = (path) => BASE + String(path).replace(/^\//, "");
+const fetchAPI = (path, opts) => fetch(api(path), opts);
+const host = location.hostname || "127.0.0.1";
+$("back").href = `${location.protocol}//${host}:8090/`;
+$("host").textContent = host;
+
+const fmt = (n) => {
+  if (!n) return "0 o";
+  const u = ["o", "Ko", "Mo", "Go"]; let i = 0;
+  while (n >= 1024 && i < u.length - 1) { n /= 1024; i++; }
+  return `${n.toFixed(i > 1 ? 1 : 0)} ${u[i]}`;
+};
+const esc = (s) => String(s).replace(/[&<>]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" }[c]));
+
+let lastSig = "";
+let pollJob = null;
+
+const KINDS = [
+  ["auto", "Auto"],
+  ["kontakt", "Kontakt"],
+  ["sfz", "SFZ / EXS"],
+  ["wav", "WAV"],
+  ["serum", "Serum"],
+  ["falcon", "Falcon"],
+  ["archive", "Archive"],
+];
+const KIND_LABEL = Object.fromEntries(KINDS);
+let selectedKind = "auto";
+
+function buildLift() {
+  const lift = $("lift");
+  const tag = document.createElement("span");
+  tag.className = "tag";
+  tag.textContent = "Type de pack";
+  lift.appendChild(tag);
+  for (const [key, label] of KINDS) {
+    const b = document.createElement("button");
+    b.textContent = label;
+    b.dataset.kind = key;
+    if (key === selectedKind) b.classList.add("on");
+    b.addEventListener("click", () => {
+      selectedKind = key;
+      [...lift.querySelectorAll("button")].forEach((x) => x.classList.toggle("on", x.dataset.kind === key));
+    });
+    lift.appendChild(b);
+  }
+}
+buildLift();
+
+function renderTrash(info) {
+  const bar = $("trashbar");
+  if (!bar) return;
+  if (!info || !info.items || !info.items.length) { bar.hidden = true; return; }
+  bar.hidden = false;
+  const kinds = new Set(info.items.map((i) => i.kind));
+  const label = kinds.size > 1 ? "éléments" : (kinds.has("instrument") ? "instrument(s)" : "pack(s)");
+  bar.innerHTML = `<span>corbeille : <b>${info.items.length}</b> ${label} · ${fmt(info.bytes)}</span>`
+    + info.items.slice(0, 4).map((i) => `<button class="link" data-restore="${esc(i.name)}">restaurer ${esc(i.name.length > 34 ? i.name.slice(0, 32) + "…" : i.name)}</button>`).join("")
+    + `<button class="link" id="trash-empty">vider</button>`;
+  bar.querySelectorAll("[data-restore]").forEach((b) => b.addEventListener("click", async () => {
+    await fetchAPI("/api/trash-restore", { method: "POST", headers: { "Content-Type": "application/json" },
+                                           body: JSON.stringify({ name: b.dataset.restore }) });
+    refresh(true);
+  }));
+  bar.querySelector("#trash-empty").addEventListener("click", async () => {
+    if (!confirm("Vider la corbeille définitivement ?")) return;
+    await fetchAPI("/api/trash-empty", { method: "POST", headers: { "Content-Type": "application/json" }, body: "{}" });
+    refresh(true);
+  });
+}
+
+function estText(d) {
+  const mm = Math.floor(d.seconds / 60), ss = Math.round(d.seconds % 60);
+  const dur = d.seconds < 60 ? `${d.seconds.toFixed(1).replace(".", ",")} s` : `${mm}:${String(ss).padStart(2, "0")}`;
+  const n = (k, w) => `${k} ${w}${k > 1 ? "s" : ""}`;
+  return `≈ <b>${fmt(d.bytes)}</b> · ${n(d.notes, "note")} · ${n(d.slices, "tranche")} · ${dur}`;
+}
+
+const ESTIMATES = new Map();
+let estTimer = null;
+
+async function estimatePack(path, btn) {
+  if (btn) { btn.textContent = "analyse…"; btn.disabled = true; }
+  try {
+    const q = new URLSearchParams({
+      path, step: $("opt-step").value, vel: $("opt-vel").value,
+      length: $("opt-length").value || "0", mono: $("opt-mono").checked ? "1" : "0",
+    });
+    const d = await (await fetchAPI("/api/estimate?" + q)).json();
+    if (!d.ok) throw new Error(d.error || "échec");
+    ESTIMATES.set(path, d);
+  } catch (err) {
+    if (btn) { btn.textContent = "impossible : " + err.message; btn.disabled = false; }
+    return;
+  }
+  refresh(true);
+}
+
+function reestimate() {
+  clearTimeout(estTimer);
+  estTimer = setTimeout(async () => {
+    for (const path of ESTIMATES.keys()) {
+      try {
+        const q = new URLSearchParams({
+          path, step: $("opt-step").value, vel: $("opt-vel").value,
+          length: $("opt-length").value || "0", mono: $("opt-mono").checked ? "1" : "0",
+        });
+        const d = await (await fetchAPI("/api/estimate?" + q)).json();
+        if (d.ok) ESTIMATES.set(path, d);
+      } catch (e) { /* silencieux */ }
+    }
+    refresh(true);
+  }, 350);
+}
+
+["opt-step", "opt-vel", "opt-length", "opt-mono"].forEach((id) => {
+  const el = $(id);
+  el.addEventListener("change", reestimate);
+  if (id === "opt-length") el.addEventListener("input", reestimate);
+});
+
+function packCard(p) {
+  const el = document.createElement("div");
+  el.className = "card";
+  const when = p.mtime
+    ? new Date(p.mtime * 1000).toLocaleString("fr-FR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" })
+    : "";
+  const bits = [
+    `<span class="ok">${esc(KIND_LABEL[p.kind] || p.kind)}</span>`,
+    p.kind !== "archive" ? `<span>${p.samples} sample${p.samples > 1 ? "s" : ""}</span>` : "",
+    `<span>${fmt(p.size)}</span>`,
+    when ? `<span>${when}</span>` : "",
+    p.converted ? `<span class="ok">converti</span>` : "",
+  ].filter(Boolean);
+  el.innerHTML = `
+    <div class="name">${esc(p.name)}</div>
+    <div class="meta">${bits.join("<span>·</span>")}</div>
+    <div class="meta"><span>${esc(p.detail || "")}</span></div>
+    <div class="est-line" data-est-line="${esc(p.path)}">${ESTIMATES.has(p.path)
+      ? estText(ESTIMATES.get(p.path))
+      : `<button class="link" data-est-btn="${esc(p.path)}">estimer le poids du rendu</button>`}</div>
+    <div class="actions">
+      <button class="ghost" data-rb="${esc(p.path)}">depuis les WAV</button>
+      <button class="primary" data-path="${esc(p.path)}">Convertir</button>
+      <button class="ghost" data-del-pack="${esc(p.name)}">Supprimer</button>
+    </div>`;
+  el.querySelector("[data-path]").addEventListener("click", (e) => openConvert(p));
+  const rbBtn = el.querySelector("[data-rb]");
+  if (rbBtn) rbBtn.addEventListener("click", () => openRebuild(p));
+  const estBtn = el.querySelector("[data-est-btn]");
+  if (estBtn) estBtn.addEventListener("click", (e) => estimatePack(e.currentTarget.dataset.estBtn, e.currentTarget));
+  el.querySelector("[data-del-pack]").addEventListener("click", async (e) => {
+    const name = e.currentTarget.dataset.delPack;
+    if (!confirm(`Supprimer le pack « ${name} » de l'entrée ?\n\n${fmt(p.size)} libérés. Les instruments déjà convertis dans la sortie ne sont pas touchés.`)) return;
+    e.currentTarget.disabled = true;
+    await fetchAPI("/api/delete-pack", { method: "POST", headers: { "Content-Type": "application/json" },
+                                      body: JSON.stringify({ name }) });
+    refresh(true);
+  });
+  return el;
+}
+
+function historyRow(h) {
+  const el = document.createElement("div");
+  el.className = "row";
+  const when = h.t ? new Date(h.t).toLocaleString("fr-FR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }) : "";
+  const map = {
+    upload: ["chargé", "up"],
+    convert: [h.detail === "ok" ? "converti" : "échec", h.detail === "ok" ? "ok" : "ko"],
+    delete: ["supprimé", "del"],
+  };
+  const [label, cls] = map[h.event] || [h.event, ""];
+  const shown = h.kind === "dossier" && h.name ? h.name + "/" : (h.name || "");
+  const size = h.bytes ? fmt(h.bytes) : "—";
+  el.innerHTML = `<span class="t">${when}</span>
+    <span class="ev ${cls}">${label}</span>
+    <span class="nm" title="${esc(h.name || "")}">${esc(shown)}</span>
+    <span class="sz">${size}</span>`;
+  return el;
+}
+
+function outCard(o) {
+  const el = document.createElement("div");
+  el.className = "card";
+  const vel = (o.vel && o.vel[0] != null) ? `${o.vel[0]}–${o.vel[1]}` : "—";
+  el.innerHTML = `
+    <div class="name">${esc(o.name)}</div>
+    <div class="meta">
+      <span>${o.zones} notes</span><span>·</span><span>${o.layers} layers</span><span>·</span>
+      <span>${o.slots} tranches</span><span>·</span>
+      <span>${o.chain ? `<span class="ok">1 chaîne</span>` : `${o.wav} wav`}</span><span>·</span><span>${fmt(o.size)}</span>
+    </div>
+    <div class="meta">
+      <span>vélocité ${vel}</span><span>·</span>
+      <span class="${o.issues.length ? "bad" : "ok"}">${o.issues.length ? o.issues[0] : "conforme"}</span>
+    </div>
+    <div class="actions">
+      ${o.zip ? `<button class="primary" data-zip="${esc(o.zip)}">Télécharger le zip</button>` : ""}
+      <button class="ghost" data-del="${esc(o.name)}">Retirer</button>
+    </div>`;
+  const z = el.querySelector("[data-zip]");
+  if (z) z.addEventListener("click", () => { location.href = api(`/api/download?name=${encodeURIComponent(o.zip)}`); });
+  el.querySelector("[data-del]").addEventListener("click", async (e) => {
+    if (!confirm(`Supprimer ${o.name} et son archive ?`)) return;
+    await fetchAPI("/api/delete", { method: "POST", headers: { "Content-Type": "application/json" },
+                                 body: JSON.stringify({ name: o.name }) });
+    refresh(true);
+  });
+  return el;
+}
+
+/* --------------------------------------------------------------- dépôt de pack */
+function showUp(loaded, total, note) {
+  const box = $("up");
+  box.style.display = "block";
+  const pct = total ? Math.min(100, Math.round((loaded / total) * 100)) : 0;
+  $("upfill").style.width = pct + "%";
+  const speed = note || `${pct} % · ${fmt(loaded)} / ${fmt(total)}`;
+  $("uptext").textContent = speed;
+}
+
+function hideUp() {
+  setTimeout(() => { $("up").style.display = "none"; $("upfill").style.width = "0"; }, 1200);
+}
+
+function junk(name) {
+  const base = name.split("/").pop();
+  return base === ".DS_Store" || base === "Thumbs.db" || base.startsWith("._");
+}
+
+function uploadArchive(file) {
+  return new Promise((resolve, reject) => {
+    showUp(0, file.size, `envoi de ${file.name} · ${fmt(file.size)}`);
+    const xhr = new XMLHttpRequest();
+    xhr.open("POST", "/api/upload?name=" + encodeURIComponent(file.name));
+    xhr.upload.onprogress = (e) => {
+      if (e.lengthComputable) showUp(e.loaded, e.total, `envoi · ${Math.round((e.loaded / e.total) * 100)} % · ${fmt(e.loaded)} / ${fmt(e.total)}`);
+    };
+    xhr.onload = () => {
+      let d = {};
+      try { d = JSON.parse(xhr.responseText); } catch (err) {}
+      if (xhr.status === 200) return resolve(d);
+      reject(new Error(d.error || `échec (${xhr.status})`));
+    };
+    xhr.onerror = () => reject(new Error("connexion interrompue"));
+    xhr.send(file);
+  });
+}
+
+function uploadOne(file, folder, rel) {
+  return new Promise((resolve, reject) => {
+    const url = `/api/upload?folder=${encodeURIComponent(folder)}&rel=${encodeURIComponent(rel)}`;
+    const xhr = new XMLHttpRequest();
+    xhr.open("POST", url);
+    xhr.upload.onprogress = (e) => { if (e.lengthComputable) xhr._loaded = e.loaded; };
+    xhr.onload = () => {
+      let d = {};
+      try { d = JSON.parse(xhr.responseText); } catch (err) {}
+      if (xhr.status === 200) return resolve(d);
+      reject(new Error(d.error || `${rel} : échec (${xhr.status})`));
+    };
+    xhr.onerror = () => reject(new Error(`${rel} : connexion interrompue`));
+    xhr.send(file);
+  });
+}
+
+async function uploadFolder(files) {
+  const list = files.filter((f) => f.size > 0 && !junk(f.name));
+  if (!list.length) throw new Error("dossier vide");
+  const rel = (f) => f._rel || f.webkitRelativePath || f.name;
+  const pack = rel(list[0]).split("/")[0] || "Pack";
+  const total = list.reduce((s, f) => s + f.size, 0);
+  let done = 0;
+  for (let i = 0; i < list.length; i++) {
+    const f = list[i];
+    const full = rel(f);
+    const inner = full.split("/").length > 1 ? full.split("/").slice(1).join("/") : full;
+    showUp(done, total, `${i + 1}/${list.length} · ${rel(f).split("/").pop()} · ${fmt(done)} / ${fmt(total)}`);
+    await uploadOne(f, pack, inner);
+    done += f.size;
+    showUp(done, total, `${i + 1}/${list.length} · ${fmt(done)} / ${fmt(total)}`);
+  }
+  return pack;
+}
+
+async function handleFiles(files, folderMode) {
+  const btn = [$("pick-zip"), $("pick-dir")];
+  btn.forEach((b) => (b.disabled = true));
+  try {
+    if (!folderMode && files.length === 1 && !files[0].webkitRelativePath) {
+      await uploadArchive(files[0]);
+    } else {
+      await uploadFolder([...files]);
+    }
+    $("uptext").textContent = "envoi terminé";
+    hideUp();
+    refresh(true);
+  } catch (err) {
+    $("uptext").textContent = "✗ " + err.message;
+    $("upfill").style.width = "0";
+  } finally {
+    btn.forEach((b) => (b.disabled = false));
+  }
+}
+
+$("pick-zip").addEventListener("click", () => $("f-zip").click());
+$("pick-dir").addEventListener("click", () => $("f-dir").click());
+$("f-zip").addEventListener("change", (e) => {
+  const f = e.target.files[0];
+  if (f) handleFiles([f], false);
+  e.target.value = "";
+});
+$("f-dir").addEventListener("change", (e) => {
+  const f = [...e.target.files];
+  if (f.length) handleFiles(f, true);
+  e.target.value = "";
+});
+
+const drop = $("drop");
+["dragenter", "dragover"].forEach((ev) => drop.addEventListener(ev, (e) => {
+  e.preventDefault(); drop.classList.add("over");
+}));
+["dragleave", "drop"].forEach((ev) => drop.addEventListener(ev, (e) => {
+  e.preventDefault(); drop.classList.remove("over");
+}));
+async function filesFromDrop(dt) {
+  const entries = [...(dt.items || [])].map((i) => (i.webkitGetAsEntry ? i.webkitGetAsEntry() : null)).filter(Boolean);
+  if (!entries.length) return { folder: false, files: [...(dt.files || [])] };
+  const out = [];
+  let hasDir = false;
+  const walk = async (entry, path) => {
+    if (entry.isFile) {
+      const file = await new Promise((res, rej) => entry.file(res, rej));
+      file._rel = path + file.name;
+      out.push(file);
+    } else if (entry.isDirectory) {
+      hasDir = true;
+      const reader = entry.createReader();
+      let batch;
+      do {
+        batch = await new Promise((res) => reader.readEntries(res, () => res([])));
+        for (const e of batch) await walk(e, path + entry.name + "/");
+      } while (batch.length);
+    }
+  };
+  for (const e of entries) await walk(e, "");
+  return { folder: hasDir, files: out };
+}
+
+drop.addEventListener("drop", async (e) => {
+  e.preventDefault();
+  const { folder, files } = await filesFromDrop(e.dataTransfer);
+  if (!files.length) return;
+  const onlyArchive = !folder && files.length === 1 &&
+    /\.(zip|rar|7z|tar|gz|tgz|bz2|xz)$/i.test(files[0].name);
+  handleFiles(files, !onlyArchive);
+});
+
+function options() {
+  return {
+    step: parseInt($("opt-step").value, 10),
+    vel: parseInt($("opt-vel").value, 10),
+    length: parseFloat($("opt-length").value) || 0,
+    mono: $("opt-mono").checked,
+    mode: "tonverk",
+    naming: $("opt-naming").value,
+    kind: selectedKind,
+    no_onset: $("opt-onset").checked,
+  };
+}
+
+let rbPack = null;
+
+async function openRebuild(pack) {
+  rbPack = pack;
+  $("rebuild").hidden = false;
+  $("rb-title").textContent = pack.name;
+  $("rb-state").textContent = "lecture des dossiers…";
+  $("rb-folder").innerHTML = "";
+  $("rb-help").textContent = "Les réglages du haut (pas, couches, longueur, mono) s'appliquent. "
+    + "« instrument » mesure la hauteur de chaque sample et pose une grille juste ; "
+    + "« kit » pose un sample par touche, sans transposition.";
+  try {
+    const d = await (await fetchAPI("/api/wavfolders?path=" + encodeURIComponent(pack.path))).json();
+    if (!d.ok) throw new Error(d.error || "échec");
+    if (!d.folders.length) { $("rb-state").textContent = "aucun WAV"; return; }
+    $("rb-folder").innerHTML = d.folders.map((f) =>
+      `<option value="${esc(f.rel)}">${esc(f.name)} — ${f.count} WAV${f.count > 128 && $("rb-mode").value === "kit" ? " (128 max)" : ""}</option>`).join("");
+    const tonal = d.folders.find((f) => /tonal/i.test(f.name));
+    const target = tonal || d.folders[0];
+    [...$("rb-folder").options].forEach((o) => { o.selected = o.value === target.rel; });
+    $("rb-mode").value = tonal ? "pitch" : "kit";
+    $("rb-state").textContent = `${d.folders.length} dossier(s)`;
+  } catch (err) {
+    $("rb-state").textContent = "✗ " + err.message;
+  }
+}
+
+$("rb-close").addEventListener("click", () => { $("rebuild").hidden = true; rbPack = null; });
+$("rb-go").addEventListener("click", async (e) => {
+  if (!rbPack) return;
+  const btn = e.currentTarget;
+  btn.disabled = true; btn.textContent = "envoi…";
+  try {
+    const mode = $("rb-mode").value;
+    const payload = options();
+    if (mode === "kit") { payload.step = 1; payload.vel = 1; }
+    payload.path = rbPack.path;
+    payload.mode = mode;
+    payload.folders = [...$("rb-folder").selectedOptions].map((o) => o.value);
+    const r = await fetchAPI("/api/rebuild", { method: "POST", headers: { "Content-Type": "application/json" },
+                                            body: JSON.stringify(payload) });
+    const d = await r.json();
+    if (!d.ok) throw new Error(d.message || d.error || "refusé");
+    pollJob = setInterval(refreshJob, 900);
+    refreshJob();
+  } catch (err) {
+    alert(err.message);
+  } finally {
+    btn.disabled = false; btn.textContent = "Reconstruire";
+  }
+});
+
+let convPack = null;
+
+async function openConvert(pack) {
+  convPack = pack;
+  $("conv").hidden = false;
+  $("conv-title").textContent = pack.name;
+  $("conv-state").textContent = "lecture…";
+  $("conv-list").innerHTML = "";
+  try {
+    const d = await (await fetchAPI("/api/instruments?path=" + encodeURIComponent(pack.path))).json();
+    if (!d.ok) throw new Error(d.error || "échec");
+    if (!d.instruments.length) { $("conv-state").textContent = "aucun .nki — conversion directe"; }
+    $("conv-list").innerHTML = d.instruments.map((i, k) => {
+      const fx = /^fx\b|^fx\s*-/i.test(i.name);
+      return `<label class="${fx ? "fx" : ""}"><input type="checkbox" value="${esc(i.name)}" ${fx ? "" : "checked"}>
+              ${esc(i.name)}</label>`;
+    }).join("");
+    $("conv-state").textContent = `${d.instruments.length} instrument(s)`;
+  } catch (err) {
+    $("conv-state").textContent = "✗ " + err.message;
+  }
+}
+
+$("conv-close").addEventListener("click", () => { $("conv").hidden = true; convPack = null; });
+$("conv-go").addEventListener("click", async (e) => {
+  if (!convPack) return;
+  const picked = [...$("conv-list").querySelectorAll("input:checked")].map((i) => i.value);
+  if (!picked.length) { alert("aucun instrument sélectionné"); return; }
+  const btn = e.currentTarget;
+  btn.disabled = true; btn.textContent = "envoi…";
+  try {
+    const r = await fetchAPI("/api/convert", { method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ path: convPack.path, instruments: picked, ...options(),
+                             mic: $("conv-mic").value, vel_layer: $("conv-vel").value,
+                             rr: $("conv-rr").value }) });
+    const d = await r.json();
+    if (!d.ok) throw new Error(d.message || d.error || "refusé");
+    $("conv").hidden = true;
+    pollJob = setInterval(refreshJob, 900);
+    refreshJob();
+  } catch (err) {
+    alert(err.message);
+  } finally {
+    btn.disabled = false; btn.textContent = "Convertir la sélection";
+  }
+});
+
+async function start(path, btn) {
+  btn.disabled = true;
+  btn.textContent = "envoi…";
+  const r = await fetchAPI("/api/convert", { method: "POST", headers: { "Content-Type": "application/json" },
+                                          body: JSON.stringify({ path, ...options() }) });
+  const d = await r.json();
+  if (!d.ok) { alert(d.message || d.error || "refusé"); btn.disabled = false; btn.textContent = "Convertir"; return; }
+  pollJob = setInterval(refreshJob, 900);
+  refreshJob();
+}
+
+async function refreshJob() {
+  const j = await (await fetchAPI("/api/job")).json();
+  $("jobpanel").style.display = "block";
+  $("jobname").textContent = j.running ? `${j.name} — ${j.phase} ${j.detail ? "· " + j.detail : ""}` : `${j.name || ""} — ${j.phase}`;
+  $("jobpct").textContent = `${Math.round(j.pct)} %`;
+  $("jobfill").style.width = `${Math.max(2, j.pct)}%`;
+  $("joblog").textContent = j.log.join("\n");
+  $("joblog").scrollTop = $("joblog").scrollHeight;
+  if (!j.running) {
+    if (pollJob) { clearInterval(pollJob); pollJob = null; }
+    $("jobfill").style.width = "100%";
+    refresh(true);
+  }
+}
+
+/* ------------------------------------------------------------------ lecteur */
+const NOTE_NAMES = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"];
+let actx = null, inst = null, currentOut = "", octaveBase = 48, chordOn = false;
+const bufCache = new Map();
+const held = new Map();
+let lastState = null;
+
+function audio() {
+  if (!actx) actx = new (window.AudioContext || window.webkitAudioContext)();
+  if (actx.state === "suspended") actx.resume();
+  return actx;
+}
+
+function parseElmulti(text) {
+  const zones = [];
+  let z = null, slot = null;
+  const val = (s) => s.replace(/^['"]|['"]$/g, "").trim();
+  for (const raw of text.split(/\r?\n/)) {
+    const line = raw.trim();
+    if (!line || line.startsWith("#")) continue;
+    if (line === "[[key-zones]]") { z = { pitch: 60, center: 60, layers: [] }; zones.push(z); slot = null; continue; }
+    if (line === "[[key-zones.velocity-layers]]") { slot = null; continue; }
+    if (line === "[[key-zones.velocity-layers.sample-slots]]") { slot = {}; if (z) z.layers.push(slot); continue; }
+    const m = line.match(/^([\w-]+)\s*=\s*(.+)$/);
+    if (!m || !z) continue;
+    const [k, v] = [m[1], m[2]];
+    if (k === "pitch") z.pitch = parseInt(v, 10);
+    else if (k === "key-center") z.center = parseFloat(v);
+    else if (slot) {
+      if (k === "sample") slot.sample = val(v);
+      else if (k === "trim-start") slot.trimStart = parseInt(v, 10);
+      else if (k === "trim-end") slot.trimEnd = parseInt(v, 10);
+      else if (k === "loop-start") slot.loopStart = parseInt(v, 10);
+      else if (k === "loop-end") slot.loopEnd = parseInt(v, 10);
+      else if (k === "loop-mode") slot.loopMode = val(v);
+    }
+  }
+  return zones.filter((zone) => zone.layers.some((l) => l.sample));
+}
+
+async function loadBuffer(dir, file) {
+  const key = dir + "/" + file;
+  if (bufCache.has(key)) return bufCache.get(key);
+  const r = await fetch(`/api/file?dir=${encodeURIComponent(dir)}&f=${encodeURIComponent(file)}`);
+  if (!r.ok) throw new Error(`${file} : ${r.status}`);
+  const buf = await audio().decodeAudioData(await r.arrayBuffer());
+  bufCache.set(key, buf);
+  while (bufCache.size > 8) {            // mémoire bornée : 8 samples décodés
+    const oldest = bufCache.keys().next().value;
+    bufCache.delete(oldest);
+  }
+  return buf;
+}
+
+async function loadInstrument(out) {
+  if (!out || !out.elmulti) { inst = null; $("pl-state").textContent = "aucun instrument converti"; return; }
+  $("pl-state").textContent = "chargement…";
+  try {
+    const r = await fetch(`/api/file?dir=${encodeURIComponent(out.name)}&f=${encodeURIComponent(out.elmulti)}`);
+    const zones = parseElmulti(await r.text());
+    inst = { dir: out.name, zones };
+    const pitches = zones.map((z) => z.pitch).sort((a, b) => a - b);
+    const median = pitches[Math.floor(pitches.length / 2)];
+    octaveBase = Math.max(0, Math.min(96, Math.floor((median - 6) / 12) * 12));
+    $("pl-state").textContent = `${zones.length} zones · prêt (échantillons chargés à la demande)`;
+    renderPiano();
+    // précharge en fond, deux fichiers à la fois, sans bloquer l'interface
+    const files = [...new Set(zones.flatMap((z) => z.layers.map((l) => l.sample)))];
+    (async () => {
+      let i = 0;
+      const worker = async () => {
+        while (i < files.length) {
+          const f = files[i++];
+          try { await loadBuffer(out.name, f); } catch (e) { /* ignoré */ }
+          $("pl-state").textContent = `${zones.length} zones · ${bufCache.size}/${files.length} échantillons`;
+        }
+        $("pl-state").textContent = `${zones.length} zones · ${bufCache.size}/${files.length} échantillons chargés`;
+      };
+      await Promise.all([worker(), worker()]);
+    })();
+  } catch (err) {
+    inst = null;
+    $("pl-state").textContent = "✗ " + err.message;
+  }
+}
+
+function zoneFor(midi) {
+  if (!inst) return null;
+  let best = null, bd = 1e9;
+  for (const z of inst.zones) {
+    const d = Math.abs(z.pitch - midi);
+    if (d < bd) { bd = d; best = z; }
+  }
+  return best;
+}
+
+function makeSlice(ctx, buf, start, end) {
+  if (start == null && end == null) return buf;
+  const s = start || 0;
+  const e = end == null ? buf.length : Math.min(end, buf.length);
+  const len = Math.max(1, e - s);
+  const out = ctx.createBuffer(buf.numberOfChannels, len, buf.sampleRate);
+  for (let c = 0; c < buf.numberOfChannels; c++) {
+    out.copyToChannel(buf.getChannelData(c).subarray(s, e), c);
+  }
+  return out;
+}
+
+async function play(midi) {
+  if (!inst) return;
+  const z = zoneFor(midi);
+  if (!z) return;
+  const layer = z.layers[0];
+  let raw = bufCache.get(inst.dir + "/" + layer.sample);
+  if (!raw) {
+    try {
+      raw = await loadBuffer(inst.dir, layer.sample);
+    } catch (e) {
+      $("pl-state").textContent = "✗ " + e.message;
+      return;
+    }
+  }
+  const ctx = audio();
+  const src = ctx.createBufferSource();
+  src.buffer = makeSlice(ctx, raw, layer.trimStart, layer.trimEnd);
+  src.playbackRate.value = Math.pow(2, (midi - z.center) / 12);
+  if (layer.loopMode && layer.loopMode !== "Off" && layer.loopStart != null && layer.loopEnd != null) {
+    src.loop = true;
+    src.loopStart = Math.max(0, (layer.loopStart - (layer.trimStart || 0)) / raw.sampleRate);
+    src.loopEnd = Math.min(src.buffer.duration, (layer.loopEnd - (layer.trimStart || 0)) / raw.sampleRate);
+  }
+  const g = ctx.createGain();
+  g.gain.value = 0.85;
+  src.connect(g).connect(ctx.destination);
+  src.start();
+  const list = held.get(midi) || [];
+  list.push({ src, g });
+  held.set(midi, list);
+  src.onended = () => {
+    const cur = (held.get(midi) || []).filter((x) => x.src !== src);
+    if (cur.length) held.set(midi, cur); else held.delete(midi);
+  };
+}
+
+function release(midi) {
+  const list = held.get(midi) || [];
+  for (const { src, g } of list) {
+    try {
+      const t = audio().currentTime;
+      g.gain.cancelScheduledValues(t);
+      g.gain.setValueAtTime(g.gain.value, t);
+      g.gain.linearRampToValueAtTime(0.0001, t + 0.12);
+      src.stop(t + 0.16);
+    } catch (e) { /* déjà arrêté */ }
+  }
+  held.delete(midi);
+}
+
+function press(midi) {
+  const notes = chordOn ? [midi, midi + (($("pl-quality").value === "min") ? 3 : 4), midi + 7] : [midi];
+  notes.forEach((n) => play(n));
+  document.querySelectorAll(`[data-midi="${midi}"]`).forEach((el) => el.classList.add("on"));
+}
+
+function lift(midi) {
+  const notes = chordOn ? [midi, midi + (($("pl-quality").value === "min") ? 3 : 4), midi + 7] : [midi];
+  notes.forEach((n) => release(n));
+  document.querySelectorAll(`[data-midi="${midi}"]`).forEach((el) => el.classList.remove("on"));
+}
+
+function bindKey(el, midi) {
+  el.addEventListener("pointerdown", (e) => { e.preventDefault(); audio(); press(midi); });
+  ["pointerup", "pointerleave", "pointercancel"].forEach((ev) =>
+    el.addEventListener(ev, () => lift(midi)));
+}
+
+const WHITE = [0, 2, 4, 5, 7, 9, 11, 12];
+const BLACK = [{ semi: 1, after: 0 }, { semi: 3, after: 1 }, { semi: 6, after: 3 },
+               { semi: 8, after: 4 }, { semi: 10, after: 5 }];
+
+function renderPiano() {
+  const el = $("piano");
+  el.replaceChildren();
+  WHITE.forEach((semi) => {
+    const midi = octaveBase + semi;
+    const k = document.createElement("div");
+    k.className = "w";
+    k.dataset.midi = midi;
+    k.textContent = NOTE_NAMES[midi % 12] + (Math.floor(midi / 12) - 2);
+    bindKey(k, midi);
+    el.appendChild(k);
+  });
+  BLACK.forEach(({ semi, after }) => {
+    const midi = octaveBase + semi;
+    const k = document.createElement("div");
+    k.className = "b";
+    k.dataset.midi = midi;
+    k.style.left = `${(after + 1) * 12.5}%`;
+    k.style.transform = "translateX(-50%)";
+    bindKey(k, midi);
+    el.appendChild(k);
+  });
+  $("pl-oct").textContent = `C${Math.floor(octaveBase / 12) - 2}`;
+}
+
+function syncPlayer(s) {
+  lastState = s;
+  const sel = $("pl-inst");
+  const names = s.outputs.map((o) => o.name);
+  const sig = names.join("|");
+  if (sel.dataset.sig !== sig) {
+    sel.innerHTML = names.map((n) => `<option>${esc(n)}</option>`).join("") || "<option value=''>—</option>";
+    sel.dataset.sig = sig;
+  }
+  if (!names.length) { inst = null; currentOut = ""; $("pl-state").textContent = "aucun instrument converti"; return; }
+  const want = names.includes(currentOut) ? currentOut : names[0];
+  if (want !== currentOut || !inst) {
+    currentOut = want;
+    sel.value = want;
+    loadInstrument(s.outputs.find((o) => o.name === want));
+  }
+}
+
+document.addEventListener("pointerdown", () => audio(), { once: true });
+$("pl-inst").addEventListener("change", (e) => {
+  currentOut = e.currentTarget.value;
+  const out = (lastState?.outputs || []).find((o) => o.name === currentOut);
+  loadInstrument(out);
+});
+$("pl-chord").addEventListener("click", (e) => {
+  chordOn = !chordOn;
+  e.currentTarget.textContent = "accords : " + (chordOn ? "on" : "off");
+  e.currentTarget.classList.toggle("primary", chordOn);
+});
+$("pl-oct-d").addEventListener("click", () => { octaveBase = Math.max(0, octaveBase - 12); renderPiano(); });
+$("pl-oct-u").addEventListener("click", () => { octaveBase = Math.min(108, octaveBase + 12); renderPiano(); });
+
+const KEYMAP = { a: 0, w: 1, s: 2, e: 3, d: 4, f: 5, t: 6, g: 7, y: 8, h: 9, u: 10, j: 11, k: 12 };
+const downKeys = new Set();
+document.addEventListener("keydown", (e) => {
+  if (e.metaKey || e.ctrlKey || e.altKey || e.repeat) return;
+  const tag = (e.target.tagName || "").toLowerCase();
+  if (tag === "input" || tag === "select" || tag === "textarea") return;
+  const semi = KEYMAP[e.key.toLowerCase()];
+  if (semi == null || downKeys.has(e.key)) return;
+  downKeys.add(e.key);
+  audio(); press(octaveBase + semi);
+});
+document.addEventListener("keyup", (e) => {
+  const semi = KEYMAP[e.key.toLowerCase()];
+  if (semi == null) return;
+  downKeys.delete(e.key);
+  lift(octaveBase + semi);
+});
+
+renderPiano();
+
+async function refresh(force) {
+  const s = await (await fetchAPI("/api/state")).json();
+  $("ver").textContent = `v${s.version}`;
+  $("inbox").textContent = `${s.packs.length} pack${s.packs.length > 1 ? "s" : ""} · ${fmt(s.in_bytes)} · ${fmt(s.disk.free)} libres`;
+  $("outdir").textContent = s.out;
+  $("foottime").textContent = new Date().toLocaleString("fr-FR");
+  if (s.job && s.job.running && !pollJob) pollJob = setInterval(refreshJob, 900);
+
+  const sig = JSON.stringify([s.packs.map(p => [p.name, p.size, p.containers, p.converted]),
+                              s.outputs.map(o => [o.name, o.size, o.mtime, o.zip]),
+                              s.history.length, s.history[0] && s.history[0].t]);
+  if (!force && sig === lastSig) return;
+  lastSig = sig;
+  syncPlayer(s);
+
+  renderTrash(s.trash);
+  const packs = $("packs"); packs.replaceChildren();
+  if (!s.packs.length) {
+    const e = document.createElement("div");
+    e.className = "empty";
+    e.innerHTML = `Aucun pack dans <code>${esc(s.inbox)}</code>.<br>
+      Copie le dossier Kontakt complet (le <code>.nki</code> et son dossier de samples) à cet endroit,
+      ou indique un chemin ci-dessous.`;
+    e.style.gridColumn = "1 / -1";
+    packs.appendChild(e);
+  } else s.packs.forEach(p => packs.appendChild(packCard(p)));
+
+  const outs = $("outputs"); outs.replaceChildren();
+  if (!s.outputs.length) {
+    const e = document.createElement("div");
+    e.className = "empty";
+    e.style.gridColumn = "1 / -1";
+    e.textContent = "Rien de converti pour l'instant. Le résultat arrive ici, avec une archive à déposer sur la carte SD.";
+    outs.appendChild(e);
+  } else s.outputs.forEach(o => outs.appendChild(outCard(o)));
+
+  const hist = $("hist"); hist.replaceChildren();
+  if (!s.history.length) {
+    const e = document.createElement("div");
+    e.className = "empty";
+    e.textContent = "Rien encore : chaque dépôt, conversion et suppression s'inscrit ici.";
+    hist.appendChild(e);
+  } else s.history.slice(0, 25).forEach(h => hist.appendChild(historyRow(h)));
+}
+
+$("goconvert").addEventListener("click", (e) => {
+  const path = $("freepath").value.trim();
+  if (!path) { $("freepath").focus(); return; }
+  start(path, e.currentTarget);
+});
+
+refresh();
+setInterval(() => { if (!pollJob) refresh(); }, 5000);
+</script>
+</body>
+</html>

@@ -1,0 +1,14 @@
+[Unit]
+Description=Tonverk — conversion de packs Kontakt en multisample Elektron
+After=network.target
+
+[Service]
+Type=simple
+WorkingDirectory={{ROOT}}/apps/tonverk
+ExecStart={{PYTHON}} {{ROOT}}/apps/tonverk/server.py --port 8097
+Restart=on-failure
+RestartSec=3
+Environment=PYTHONUNBUFFERED=1
+
+[Install]
+WantedBy=default.target
