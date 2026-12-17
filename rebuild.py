@@ -213,7 +213,7 @@ def rebuild_many(source: Path, rels: list[str], out_root: Path, *, progress=None
         try:
             folder, _temp = materialise(source, rel, tmp)
             if progress:
-                progress(100 * i / max(1, len(rels)), "reconstruction", folder.name)
+                progress(100 * i / max(1, len(rels)), "rebuild", folder.name)
             res = rebuild(folder, out_root, progress=None, **opts)
             res["source_folder"] = rel
             if res.get("ok"):
@@ -225,7 +225,7 @@ def rebuild_many(source: Path, rels: list[str], out_root: Path, *, progress=None
         finally:
             shutil.rmtree(tmp, ignore_errors=True)
     if progress:
-        progress(100, "terminé", "")
+        progress(100, "done", "")
     return {"ok": bool(results), "instruments": results, "errors": errors,
             "bytes": sum(r.get("bytes", 0) for r in results)}
 
@@ -236,12 +236,12 @@ def rebuild(source: Path, out_root: Path, *, mode: str = "pitch", step: int = 3,
             limit: int = 0, progress=None) -> dict:
     def say(pct: float, detail: str) -> None:
         if progress:
-            progress(pct, "reconstruction", detail)
+            progress(pct, "rebuild", detail)
 
     files = [p for p in sorted(source.iterdir(), key=lambda p: _natural(p.name))
              if p.is_file() and p.suffix.lower() in (".wav", ".aif", ".aiff")]
     if not files:
-        return {"ok": False, "error": "aucun WAV dans ce dossier"}
+        return {"ok": False, "error": "no WAV in this folder"}
     if limit:
         files = files[:limit]
     say(2, f"{len(files)} WAV")
@@ -259,7 +259,7 @@ def rebuild(source: Path, out_root: Path, *, mode: str = "pitch", step: int = 3,
     else:
         zones, stats = plan_pitch(entries)
     if not zones:
-        return {"ok": False, "error": "aucune hauteur exploitable dans ce dossier"}
+        return {"ok": False, "error": "no usable pitch in this folder"}
 
     name = re.sub(r"[^A-Za-z0-9]+", "-", source.name).strip("-") or "instrument"
     final = out_root / name
@@ -286,7 +286,7 @@ def rebuild(source: Path, out_root: Path, *, mode: str = "pitch", step: int = 3,
     import convert as _convert_mod
     archive = _convert_mod.zip_folder(final)
     total = sum(p.stat().st_size for p in final.iterdir() if p.is_file())
-    say(100, "terminé")
+    say(100, "done")
     return {"ok": True, "folder": str(final), "elmulti": elmulti.name,
             "zip": str(archive), "zip_bytes": archive.stat().st_size if archive.exists() else 0,
             "bytes": total, "mode": mode, "source": str(source), "stats": stats,
@@ -348,7 +348,7 @@ def materialise(source: Path, rel: str, dest: Path) -> tuple[Path, bool]:
     if source.is_dir():
         folder = (source / rel).resolve()
         if not folder.is_relative_to(source.resolve()):
-            raise ValueError("dossier hors du pack")
+            raise ValueError("folder outside the pack")
         return folder, False
     import zipfile
     if zipfile.is_zipfile(source):
@@ -358,7 +358,7 @@ def materialise(source: Path, rel: str, dest: Path) -> tuple[Path, bool]:
             members = [n for n in zf.namelist()
                        if n.startswith(prefix) and n.lower().endswith(AUDIO_SUFFIXES)]
             if not members:
-                raise ValueError("aucun WAV dans ce dossier")
+                raise ValueError("no WAV in this folder")
             for name in members:
                 zf.extract(name, dest)
         return dest / prefix, True
@@ -369,7 +369,7 @@ def materialise(source: Path, rel: str, dest: Path) -> tuple[Path, bool]:
         members = [m for m in tf.getmembers() if m.name.startswith(prefix)
                    and m.name.lower().endswith(AUDIO_SUFFIXES)]
         if not members:
-            raise ValueError("aucun WAV dans ce dossier")
+            raise ValueError("no WAV in this folder")
         tf.extractall(dest, members=members)
     return dest / prefix, True
 

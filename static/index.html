@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="fr">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -158,13 +158,13 @@
 <body>
 <div class="wrap">
   <div class="topbar">
-    <a href="#" id="back">← Atelier</a>
+    <a href="#" id="back">← Portal</a>
     <span id="host"></span>
     <span style="margin-left:auto" id="ver">—</span>
   </div>
 
-  <h1>Tonverk · pack Kontakt → instrument natif</h1>
-  <div class="sub">.nki Kontakt 1–8 (WAV / NCW) → <b>.elmulti</b> + WAV 48 kHz / 24 bits, prêts pour <b>USER/MULTI-SAMPLED INSTRUMENTS</b></div>
+  <h1>Tonverk · Kontakt pack → native instrument</h1>
+  <div class="sub">Kontakt 1–8 .nki (WAV / NCW) → <b>.elmulti</b> + 48 kHz / 24-bit WAV, ready for <b>USER/MULTI-SAMPLED INSTRUMENTS</b></div>
 
   <div class="job panel" id="jobpanel" style="display:none">
     <div class="jobline"><span id="jobname">—</span><span id="jobpct">0 %</span></div>
@@ -175,46 +175,46 @@
   <div class="lift" id="lift"></div>
 
   <div class="opts">
-    <span class="lab">Comme l'Auto Sampler</span>
-    <label>1 sample tous les
+    <span class="lab">Like the Auto Sampler</span>
+    <label>1 sample every
       <select id="opt-step">
-        <option value="1">1 demi-ton</option>
+        <option value="1">1 semitone</option>
         <option value="2">2</option>
-        <option value="3" selected>3 demi-tons</option>
+        <option value="3" selected>3 semitones</option>
         <option value="4">4</option>
         <option value="6">6</option>
-        <option value="12">12 (une octave)</option>
+        <option value="12">12 (one octave)</option>
       </select>
     </label>
     <label>· <select id="opt-vel">
-        <option value="1" selected>1 couche de vélocité</option>
-        <option value="2">2 couches</option>
-        <option value="3">3 couches</option>
-        <option value="0">toutes (Kontakt)</option>
+        <option value="1" selected>1 velocity layer</option>
+        <option value="2">2 layers</option>
+        <option value="3">3 layers</option>
+        <option value="0">all (Kontakt)</option>
       </select>
     </label>
-    <label>· longueur max
+    <label>· max length
       <input id="opt-length" type="number" min="0" step="0.5" value="0" style="width:64px"> s
     </label>
-    <label>· forme
+    <label>· shape
       <select id="opt-naming">
-        <option value="note" selected>bibliothèque — 1 WAV par note</option>
-        <option value="chain">autosampler — 1 chaîne</option>
-        <option value="index">courte — Nom-001.wav</option>
+        <option value="note" selected>library — 1 WAV per note</option>
+        <option value="chain">autosampler — 1 chain</option>
+        <option value="index">short — Name-001.wav</option>
       </select>
     </label>
     <label><input id="opt-mono" type="checkbox"> mono</label>
-    <label title="Coupe le silence avant l'attaque : la note part à l'instant de l'appui."><input id="opt-onset" type="checkbox"> garder le silence d'attaque</label>
+    <label title="Trims the silence before the attack: the note sounds the instant you press."><input id="opt-onset" type="checkbox"> keep attack silence</label>
   </div>
 
   <div class="drop" id="drop">
     <div class="txt">
-      <strong>Déposer un pack</strong>
-      <span>archive .zip / .rar / .7z / .tar.gz, ou le dossier Kontakt complet — glissé ici ou choisi</span>
+      <strong>Drop a pack</strong>
+      <span>.zip / .rar / .7z / .tar.gz archive, or the full Kontakt folder — drop it here or pick it</span>
     </div>
     <div class="actions" style="margin:0">
-      <button class="primary" id="pick-zip">Choisir une archive</button>
-      <button class="ghost" id="pick-dir">Choisir un dossier</button>
+      <button class="primary" id="pick-zip">Choose an archive</button>
+      <button class="ghost" id="pick-dir">Choose a folder</button>
     </div>
     <div class="up" id="up">
       <div class="bar"><div class="fill" id="upfill"></div></div>
@@ -225,18 +225,18 @@
   <input type="file" id="f-dir" webkitdirectory multiple style="display:none">
 
   <div class="rowhead">
-    <h2>Packs à convertir</h2>
+    <h2>Packs to convert</h2>
     <span class="hint" id="inbox">—</span>
   </div>
   <div class="grid" id="packs"></div>
   <div class="trashbar" id="trashbar" hidden></div>
   <div class="pathline">
-    <input id="freepath" placeholder="ou un chemin précis : /chemin/vers/Mon Pack.nki">
-    <button id="goconvert">Convertir</button>
+    <input id="freepath" placeholder="or an exact path: /path/to/My Pack.nki">
+    <button id="goconvert">Convert</button>
   </div>
 
   <div class="rowhead">
-    <h2>Instruments prêts</h2>
+    <h2>Ready instruments</h2>
     <span class="hint" id="outdir">—</span>
   </div>
   <div class="grid" id="outputs"></div>
@@ -244,15 +244,15 @@
   <div class="rebuild" id="conv" hidden>
     <div class="pbar">
       <span class="rbtitle" id="conv-title"></span>
-      <select id="conv-mic"><option value="auto">micro auto</option><option value="a">micro a</option><option value="b">micro b</option></select>
-      <select id="conv-vel"><option value="max">couche la plus forte</option><option value="min">couche la plus douce</option><option value="mid">couche médiane</option></select>
-      <select id="conv-rr"><option value="first">1 round-robin</option><option value="all">tous les round-robins</option></select>
-      <button id="conv-go" class="primary">Convertir la sélection</button>
-      <button id="conv-close" class="ghost">fermer</button>
+      <select id="conv-mic"><option value="auto">mic auto</option><option value="a">mic a</option><option value="b">mic b</option></select>
+      <select id="conv-vel"><option value="max">loudest layer</option><option value="min">softest layer</option><option value="mid">median layer</option></select>
+      <select id="conv-rr"><option value="first">1 round-robin</option><option value="all">all round-robins</option></select>
+      <button id="conv-go" class="primary">Convert selection</button>
+      <button id="conv-close" class="ghost">close</button>
       <span class="hint" id="conv-state"></span>
     </div>
     <div class="conv-list" id="conv-list"></div>
-    <span class="hint">Chaque instrument produit son propre dossier. Micro, couche de vélocité et round-robin réduisent la matière <b>avant</b> conversion : sur un pack de 12 Go, une seule couche et un seul round-robin font passer le travail de 4 380 samples à 96.</span>
+    <span class="hint">Each instrument gets its own folder. Mic, velocity layer and round-robin reduce the material <b>before</b> conversion: on a 12 GB pack, a single layer and a single round-robin cut the work from 4,380 samples down to 96.</span>
   </div>
 
   <div class="rebuild" id="rebuild" hidden>
@@ -260,26 +260,26 @@
       <span class="rbtitle" id="rb-title"></span>
       <select id="rb-folder" multiple size="6"></select>
       <select id="rb-mode">
-        <option value="pitch">instrument — hauteurs mesurées</option>
+        <option value="pitch">instrument — measured pitches</option>
         <option value="kit">kit — one-shots</option>
       </select>
-      <button id="rb-go" class="primary">Reconstruire</button>
-      <button id="rb-close" class="ghost">fermer</button>
+      <button id="rb-go" class="primary">Rebuild</button>
+      <button id="rb-close" class="ghost">close</button>
       <span class="hint" id="rb-state"></span>
     </div>
     <span class="hint" id="rb-help"></span>
-    <span class="hint">Ctrl-clic pour choisir plusieurs dossiers : une sortie sera produite par dossier.</span>
+    <span class="hint">Ctrl-click to pick several folders: one output is produced per folder.</span>
   </div>
 
   <div class="rowhead">
-    <h2>Écouter</h2>
-    <span class="hint">une octave · maintenir = tenue · touches A W S E D F T G Y H U J K</span>
+    <h2>Listen</h2>
+    <span class="hint">one octave · hold = sustain · keys A W S E D F T G Y H U J K</span>
   </div>
   <div class="player">
     <div class="pbar">
       <select id="pl-inst"></select>
-      <button id="pl-chord" class="ghost">accords : off</button>
-      <select id="pl-quality"><option value="maj">majeur</option><option value="min">mineur</option></select>
+      <button id="pl-chord" class="ghost">chords: off</button>
+      <select id="pl-quality"><option value="maj">major</option><option value="min">minor</option></select>
       <button id="pl-oct-d" class="ghost">− octave</button>
       <span class="oct" id="pl-oct">C3</span>
       <button id="pl-oct-u" class="ghost">+ octave</button>
@@ -289,13 +289,13 @@
   </div>
 
   <div class="rowhead">
-    <h2>Historique</h2>
-    <span class="hint">chargements, conversions, suppressions</span>
+    <h2>History</h2>
+    <span class="hint">uploads, conversions, deletions</span>
   </div>
   <div class="hist" id="hist"></div>
 
   <footer>
-    <span>moteur ConvertWithMoss 21 · contrôle 48 kHz / 24 bits / boucles / nommage Elektron</span>
+    <span>ConvertWithMoss 21 engine · 48 kHz / 24-bit / loops / Elektron naming checks</span>
     <span id="foottime">—</span>
   </footer>
 </div>
@@ -310,8 +310,8 @@ $("back").href = `${location.protocol}//${host}:8090/`;
 $("host").textContent = host;
 
 const fmt = (n) => {
-  if (!n) return "0 o";
-  const u = ["o", "Ko", "Mo", "Go"]; let i = 0;
+  if (!n) return "0 B";
+  const u = ["B", "KB", "MB", "GB"]; let i = 0;
   while (n >= 1024 && i < u.length - 1) { n /= 1024; i++; }
   return `${n.toFixed(i > 1 ? 1 : 0)} ${u[i]}`;
 };
@@ -336,7 +336,7 @@ function buildLift() {
   const lift = $("lift");
   const tag = document.createElement("span");
   tag.className = "tag";
-  tag.textContent = "Type de pack";
+  tag.textContent = "Pack type";
   lift.appendChild(tag);
   for (const [key, label] of KINDS) {
     const b = document.createElement("button");
@@ -358,17 +358,17 @@ function renderTrash(info) {
   if (!info || !info.items || !info.items.length) { bar.hidden = true; return; }
   bar.hidden = false;
   const kinds = new Set(info.items.map((i) => i.kind));
-  const label = kinds.size > 1 ? "éléments" : (kinds.has("instrument") ? "instrument(s)" : "pack(s)");
-  bar.innerHTML = `<span>corbeille : <b>${info.items.length}</b> ${label} · ${fmt(info.bytes)}</span>`
-    + info.items.slice(0, 4).map((i) => `<button class="link" data-restore="${esc(i.name)}">restaurer ${esc(i.name.length > 34 ? i.name.slice(0, 32) + "…" : i.name)}</button>`).join("")
-    + `<button class="link" id="trash-empty">vider</button>`;
+  const label = kinds.size > 1 ? "items" : (kinds.has("instrument") ? "instrument(s)" : "pack(s)");
+  bar.innerHTML = `<span>trash: <b>${info.items.length}</b> ${label} · ${fmt(info.bytes)}</span>`
+    + info.items.slice(0, 4).map((i) => `<button class="link" data-restore="${esc(i.name)}">restore ${esc(i.name.length > 34 ? i.name.slice(0, 32) + "…" : i.name)}</button>`).join("")
+    + `<button class="link" id="trash-empty">empty</button>`;
   bar.querySelectorAll("[data-restore]").forEach((b) => b.addEventListener("click", async () => {
     await fetchAPI("/api/trash-restore", { method: "POST", headers: { "Content-Type": "application/json" },
                                            body: JSON.stringify({ name: b.dataset.restore }) });
     refresh(true);
   }));
   bar.querySelector("#trash-empty").addEventListener("click", async () => {
-    if (!confirm("Vider la corbeille définitivement ?")) return;
+    if (!confirm("Empty the trash permanently?")) return;
     await fetchAPI("/api/trash-empty", { method: "POST", headers: { "Content-Type": "application/json" }, body: "{}" });
     refresh(true);
   });
@@ -376,26 +376,26 @@ function renderTrash(info) {
 
 function estText(d) {
   const mm = Math.floor(d.seconds / 60), ss = Math.round(d.seconds % 60);
-  const dur = d.seconds < 60 ? `${d.seconds.toFixed(1).replace(".", ",")} s` : `${mm}:${String(ss).padStart(2, "0")}`;
+  const dur = d.seconds < 60 ? `${d.seconds.toFixed(1)} s` : `${mm}:${String(ss).padStart(2, "0")}`;
   const n = (k, w) => `${k} ${w}${k > 1 ? "s" : ""}`;
-  return `≈ <b>${fmt(d.bytes)}</b> · ${n(d.notes, "note")} · ${n(d.slices, "tranche")} · ${dur}`;
+  return `≈ <b>${fmt(d.bytes)}</b> · ${n(d.notes, "note")} · ${n(d.slices, "slice")} · ${dur}`;
 }
 
 const ESTIMATES = new Map();
 let estTimer = null;
 
 async function estimatePack(path, btn) {
-  if (btn) { btn.textContent = "analyse…"; btn.disabled = true; }
+  if (btn) { btn.textContent = "analysing…"; btn.disabled = true; }
   try {
     const q = new URLSearchParams({
       path, step: $("opt-step").value, vel: $("opt-vel").value,
       length: $("opt-length").value || "0", mono: $("opt-mono").checked ? "1" : "0",
     });
     const d = await (await fetchAPI("/api/estimate?" + q)).json();
-    if (!d.ok) throw new Error(d.error || "échec");
+    if (!d.ok) throw new Error(d.error || "failed");
     ESTIMATES.set(path, d);
   } catch (err) {
-    if (btn) { btn.textContent = "impossible : " + err.message; btn.disabled = false; }
+    if (btn) { btn.textContent = "failed: " + err.message; btn.disabled = false; }
     return;
   }
   refresh(true);
@@ -428,14 +428,14 @@ function packCard(p) {
   const el = document.createElement("div");
   el.className = "card";
   const when = p.mtime
-    ? new Date(p.mtime * 1000).toLocaleString("fr-FR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" })
+    ? new Date(p.mtime * 1000).toLocaleString("en-GB", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" })
     : "";
   const bits = [
     `<span class="ok">${esc(KIND_LABEL[p.kind] || p.kind)}</span>`,
     p.kind !== "archive" ? `<span>${p.samples} sample${p.samples > 1 ? "s" : ""}</span>` : "",
     `<span>${fmt(p.size)}</span>`,
     when ? `<span>${when}</span>` : "",
-    p.converted ? `<span class="ok">converti</span>` : "",
+    p.converted ? `<span class="ok">converted</span>` : "",
   ].filter(Boolean);
   el.innerHTML = `
     <div class="name">${esc(p.name)}</div>
@@ -443,11 +443,11 @@ function packCard(p) {
     <div class="meta"><span>${esc(p.detail || "")}</span></div>
     <div class="est-line" data-est-line="${esc(p.path)}">${ESTIMATES.has(p.path)
       ? estText(ESTIMATES.get(p.path))
-      : `<button class="link" data-est-btn="${esc(p.path)}">estimer le poids du rendu</button>`}</div>
+      : `<button class="link" data-est-btn="${esc(p.path)}">estimate output size</button>`}</div>
     <div class="actions">
-      <button class="ghost" data-rb="${esc(p.path)}">depuis les WAV</button>
-      <button class="primary" data-path="${esc(p.path)}">Convertir</button>
-      <button class="ghost" data-del-pack="${esc(p.name)}">Supprimer</button>
+      <button class="ghost" data-rb="${esc(p.path)}">from WAVs</button>
+      <button class="primary" data-path="${esc(p.path)}">Convert</button>
+      <button class="ghost" data-del-pack="${esc(p.name)}">Delete</button>
     </div>`;
   el.querySelector("[data-path]").addEventListener("click", (e) => openConvert(p));
   const rbBtn = el.querySelector("[data-rb]");
@@ -456,7 +456,7 @@ function packCard(p) {
   if (estBtn) estBtn.addEventListener("click", (e) => estimatePack(e.currentTarget.dataset.estBtn, e.currentTarget));
   el.querySelector("[data-del-pack]").addEventListener("click", async (e) => {
     const name = e.currentTarget.dataset.delPack;
-    if (!confirm(`Supprimer le pack « ${name} » de l'entrée ?\n\n${fmt(p.size)} libérés. Les instruments déjà convertis dans la sortie ne sont pas touchés.`)) return;
+    if (!confirm(`Delete pack "${name}" from the inbox?\n\n${fmt(p.size)} freed. Instruments already converted in the output are not touched.`)) return;
     e.currentTarget.disabled = true;
     await fetchAPI("/api/delete-pack", { method: "POST", headers: { "Content-Type": "application/json" },
                                       body: JSON.stringify({ name }) });
@@ -468,11 +468,15 @@ function packCard(p) {
 function historyRow(h) {
   const el = document.createElement("div");
   el.className = "row";
-  const when = h.t ? new Date(h.t).toLocaleString("fr-FR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }) : "";
+  const when = h.t ? new Date(h.t).toLocaleString("en-GB", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }) : "";
   const map = {
-    upload: ["chargé", "up"],
-    convert: [h.detail === "ok" ? "converti" : "échec", h.detail === "ok" ? "ok" : "ko"],
-    delete: ["supprimé", "del"],
+    upload: ["uploaded", "up"],
+    convert: [h.detail === "ok" ? "converted" : "failed", h.detail === "ok" ? "ok" : "ko"],
+    delete: ["deleted", "del"],
+    rebuilt: ["rebuilt", "ok"],
+    restored: ["restored", "del"],
+    "trash emptied": ["trash emptied", "del"],
+    removed: ["removed", "del"],
   };
   const [label, cls] = map[h.event] || [h.event, ""];
   const shown = h.kind === "dossier" && h.name ? h.name + "/" : (h.name || "");
@@ -492,21 +496,21 @@ function outCard(o) {
     <div class="name">${esc(o.name)}</div>
     <div class="meta">
       <span>${o.zones} notes</span><span>·</span><span>${o.layers} layers</span><span>·</span>
-      <span>${o.slots} tranches</span><span>·</span>
-      <span>${o.chain ? `<span class="ok">1 chaîne</span>` : `${o.wav} wav`}</span><span>·</span><span>${fmt(o.size)}</span>
+      <span>${o.slots} slices</span><span>·</span>
+      <span>${o.chain ? `<span class="ok">1 chain</span>` : `${o.wav} wav`}</span><span>·</span><span>${fmt(o.size)}</span>
     </div>
     <div class="meta">
-      <span>vélocité ${vel}</span><span>·</span>
-      <span class="${o.issues.length ? "bad" : "ok"}">${o.issues.length ? o.issues[0] : "conforme"}</span>
+      <span>velocity ${vel}</span><span>·</span>
+      <span class="${o.issues.length ? "bad" : "ok"}">${o.issues.length ? o.issues[0] : "OK"}</span>
     </div>
     <div class="actions">
-      ${o.zip ? `<button class="primary" data-zip="${esc(o.zip)}">Télécharger le zip</button>` : ""}
-      <button class="ghost" data-del="${esc(o.name)}">Retirer</button>
+      ${o.zip ? `<button class="primary" data-zip="${esc(o.zip)}">Download zip</button>` : ""}
+      <button class="ghost" data-del="${esc(o.name)}">Remove</button>
     </div>`;
   const z = el.querySelector("[data-zip]");
   if (z) z.addEventListener("click", () => { location.href = api(`/api/download?name=${encodeURIComponent(o.zip)}`); });
   el.querySelector("[data-del]").addEventListener("click", async (e) => {
-    if (!confirm(`Supprimer ${o.name} et son archive ?`)) return;
+    if (!confirm(`Delete ${o.name} and its archive?`)) return;
     await fetchAPI("/api/delete", { method: "POST", headers: { "Content-Type": "application/json" },
                                  body: JSON.stringify({ name: o.name }) });
     refresh(true);
@@ -535,19 +539,19 @@ function junk(name) {
 
 function uploadArchive(file) {
   return new Promise((resolve, reject) => {
-    showUp(0, file.size, `envoi de ${file.name} · ${fmt(file.size)}`);
+    showUp(0, file.size, `uploading ${file.name} · ${fmt(file.size)}`);
     const xhr = new XMLHttpRequest();
     xhr.open("POST", "/api/upload?name=" + encodeURIComponent(file.name));
     xhr.upload.onprogress = (e) => {
-      if (e.lengthComputable) showUp(e.loaded, e.total, `envoi · ${Math.round((e.loaded / e.total) * 100)} % · ${fmt(e.loaded)} / ${fmt(e.total)}`);
+      if (e.lengthComputable) showUp(e.loaded, e.total, `upload · ${Math.round((e.loaded / e.total) * 100)} % · ${fmt(e.loaded)} / ${fmt(e.total)}`);
     };
     xhr.onload = () => {
       let d = {};
       try { d = JSON.parse(xhr.responseText); } catch (err) {}
       if (xhr.status === 200) return resolve(d);
-      reject(new Error(d.error || `échec (${xhr.status})`));
+      reject(new Error(d.error || `failed (${xhr.status})`));
     };
-    xhr.onerror = () => reject(new Error("connexion interrompue"));
+    xhr.onerror = () => reject(new Error("connection interrupted"));
     xhr.send(file);
   });
 }
@@ -562,16 +566,16 @@ function uploadOne(file, folder, rel) {
       let d = {};
       try { d = JSON.parse(xhr.responseText); } catch (err) {}
       if (xhr.status === 200) return resolve(d);
-      reject(new Error(d.error || `${rel} : échec (${xhr.status})`));
+      reject(new Error(d.error || `${rel}: failed (${xhr.status})`));
     };
-    xhr.onerror = () => reject(new Error(`${rel} : connexion interrompue`));
+    xhr.onerror = () => reject(new Error(`${rel}: connection interrupted`));
     xhr.send(file);
   });
 }
 
 async function uploadFolder(files) {
   const list = files.filter((f) => f.size > 0 && !junk(f.name));
-  if (!list.length) throw new Error("dossier vide");
+  if (!list.length) throw new Error("empty folder");
   const rel = (f) => f._rel || f.webkitRelativePath || f.name;
   const pack = rel(list[0]).split("/")[0] || "Pack";
   const total = list.reduce((s, f) => s + f.size, 0);
@@ -597,7 +601,7 @@ async function handleFiles(files, folderMode) {
     } else {
       await uploadFolder([...files]);
     }
-    $("uptext").textContent = "envoi terminé";
+    $("uptext").textContent = "upload complete";
     hideUp();
     refresh(true);
   } catch (err) {
@@ -680,22 +684,22 @@ async function openRebuild(pack) {
   rbPack = pack;
   $("rebuild").hidden = false;
   $("rb-title").textContent = pack.name;
-  $("rb-state").textContent = "lecture des dossiers…";
+  $("rb-state").textContent = "reading folders…";
   $("rb-folder").innerHTML = "";
-  $("rb-help").textContent = "Les réglages du haut (pas, couches, longueur, mono) s'appliquent. "
-    + "« instrument » mesure la hauteur de chaque sample et pose une grille juste ; "
-    + "« kit » pose un sample par touche, sans transposition.";
+  $("rb-help").textContent = "The settings above (step, layers, length, mono) apply. "
+    + "\"instrument\" measures each sample's pitch and builds a correct grid; "
+    + "\"kit\" puts one sample per key, without transposition.";
   try {
     const d = await (await fetchAPI("/api/wavfolders?path=" + encodeURIComponent(pack.path))).json();
-    if (!d.ok) throw new Error(d.error || "échec");
-    if (!d.folders.length) { $("rb-state").textContent = "aucun WAV"; return; }
+    if (!d.ok) throw new Error(d.error || "failed");
+    if (!d.folders.length) { $("rb-state").textContent = "no WAV"; return; }
     $("rb-folder").innerHTML = d.folders.map((f) =>
       `<option value="${esc(f.rel)}">${esc(f.name)} — ${f.count} WAV${f.count > 128 && $("rb-mode").value === "kit" ? " (128 max)" : ""}</option>`).join("");
     const tonal = d.folders.find((f) => /tonal/i.test(f.name));
     const target = tonal || d.folders[0];
     [...$("rb-folder").options].forEach((o) => { o.selected = o.value === target.rel; });
     $("rb-mode").value = tonal ? "pitch" : "kit";
-    $("rb-state").textContent = `${d.folders.length} dossier(s)`;
+    $("rb-state").textContent = `${d.folders.length} folder(s)`;
   } catch (err) {
     $("rb-state").textContent = "✗ " + err.message;
   }
@@ -705,7 +709,7 @@ $("rb-close").addEventListener("click", () => { $("rebuild").hidden = true; rbPa
 $("rb-go").addEventListener("click", async (e) => {
   if (!rbPack) return;
   const btn = e.currentTarget;
-  btn.disabled = true; btn.textContent = "envoi…";
+  btn.disabled = true; btn.textContent = "sending…";
   try {
     const mode = $("rb-mode").value;
     const payload = options();
@@ -716,13 +720,13 @@ $("rb-go").addEventListener("click", async (e) => {
     const r = await fetchAPI("/api/rebuild", { method: "POST", headers: { "Content-Type": "application/json" },
                                             body: JSON.stringify(payload) });
     const d = await r.json();
-    if (!d.ok) throw new Error(d.message || d.error || "refusé");
+    if (!d.ok) throw new Error(d.message || d.error || "refused");
     pollJob = setInterval(refreshJob, 900);
     refreshJob();
   } catch (err) {
     alert(err.message);
   } finally {
-    btn.disabled = false; btn.textContent = "Reconstruire";
+    btn.disabled = false; btn.textContent = "Rebuild";
   }
 });
 
@@ -732,12 +736,12 @@ async function openConvert(pack) {
   convPack = pack;
   $("conv").hidden = false;
   $("conv-title").textContent = pack.name;
-  $("conv-state").textContent = "lecture…";
+  $("conv-state").textContent = "reading…";
   $("conv-list").innerHTML = "";
   try {
     const d = await (await fetchAPI("/api/instruments?path=" + encodeURIComponent(pack.path))).json();
-    if (!d.ok) throw new Error(d.error || "échec");
-    if (!d.instruments.length) { $("conv-state").textContent = "aucun .nki — conversion directe"; }
+    if (!d.ok) throw new Error(d.error || "failed");
+    if (!d.instruments.length) { $("conv-state").textContent = "no .nki — direct conversion"; }
     $("conv-list").innerHTML = d.instruments.map((i, k) => {
       const fx = /^fx\b|^fx\s*-/i.test(i.name);
       return `<label class="${fx ? "fx" : ""}"><input type="checkbox" value="${esc(i.name)}" ${fx ? "" : "checked"}>
@@ -753,33 +757,33 @@ $("conv-close").addEventListener("click", () => { $("conv").hidden = true; convP
 $("conv-go").addEventListener("click", async (e) => {
   if (!convPack) return;
   const picked = [...$("conv-list").querySelectorAll("input:checked")].map((i) => i.value);
-  if (!picked.length) { alert("aucun instrument sélectionné"); return; }
+  if (!picked.length) { alert("no instrument selected"); return; }
   const btn = e.currentTarget;
-  btn.disabled = true; btn.textContent = "envoi…";
+  btn.disabled = true; btn.textContent = "sending…";
   try {
     const r = await fetchAPI("/api/convert", { method: "POST", headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ path: convPack.path, instruments: picked, ...options(),
                              mic: $("conv-mic").value, vel_layer: $("conv-vel").value,
                              rr: $("conv-rr").value }) });
     const d = await r.json();
-    if (!d.ok) throw new Error(d.message || d.error || "refusé");
+    if (!d.ok) throw new Error(d.message || d.error || "refused");
     $("conv").hidden = true;
     pollJob = setInterval(refreshJob, 900);
     refreshJob();
   } catch (err) {
     alert(err.message);
   } finally {
-    btn.disabled = false; btn.textContent = "Convertir la sélection";
+    btn.disabled = false; btn.textContent = "Convert selection";
   }
 });
 
 async function start(path, btn) {
   btn.disabled = true;
-  btn.textContent = "envoi…";
+  btn.textContent = "sending…";
   const r = await fetchAPI("/api/convert", { method: "POST", headers: { "Content-Type": "application/json" },
                                           body: JSON.stringify({ path, ...options() }) });
   const d = await r.json();
-  if (!d.ok) { alert(d.message || d.error || "refusé"); btn.disabled = false; btn.textContent = "Convertir"; return; }
+  if (!d.ok) { alert(d.message || d.error || "refused"); btn.disabled = false; btn.textContent = "Convert"; return; }
   pollJob = setInterval(refreshJob, 900);
   refreshJob();
 }
@@ -854,8 +858,8 @@ async function loadBuffer(dir, file) {
 }
 
 async function loadInstrument(out) {
-  if (!out || !out.elmulti) { inst = null; $("pl-state").textContent = "aucun instrument converti"; return; }
-  $("pl-state").textContent = "chargement…";
+  if (!out || !out.elmulti) { inst = null; $("pl-state").textContent = "no converted instrument"; return; }
+  $("pl-state").textContent = "loading…";
   try {
     const r = await fetch(`/api/file?dir=${encodeURIComponent(out.name)}&f=${encodeURIComponent(out.elmulti)}`);
     const zones = parseElmulti(await r.text());
@@ -863,7 +867,7 @@ async function loadInstrument(out) {
     const pitches = zones.map((z) => z.pitch).sort((a, b) => a - b);
     const median = pitches[Math.floor(pitches.length / 2)];
     octaveBase = Math.max(0, Math.min(96, Math.floor((median - 6) / 12) * 12));
-    $("pl-state").textContent = `${zones.length} zones · prêt (échantillons chargés à la demande)`;
+    $("pl-state").textContent = `${zones.length} zones · ready (samples loaded on demand)`;
     renderPiano();
     // précharge en fond, deux fichiers à la fois, sans bloquer l'interface
     const files = [...new Set(zones.flatMap((z) => z.layers.map((l) => l.sample)))];
@@ -873,9 +877,9 @@ async function loadInstrument(out) {
         while (i < files.length) {
           const f = files[i++];
           try { await loadBuffer(out.name, f); } catch (e) { /* ignoré */ }
-          $("pl-state").textContent = `${zones.length} zones · ${bufCache.size}/${files.length} échantillons`;
+          $("pl-state").textContent = `${zones.length} zones · ${bufCache.size}/${files.length} samples`;
         }
-        $("pl-state").textContent = `${zones.length} zones · ${bufCache.size}/${files.length} échantillons chargés`;
+        $("pl-state").textContent = `${zones.length} zones · ${bufCache.size}/${files.length} samples loaded`;
       };
       await Promise.all([worker(), worker()]);
     })();
@@ -1013,7 +1017,7 @@ function syncPlayer(s) {
     sel.innerHTML = names.map((n) => `<option>${esc(n)}</option>`).join("") || "<option value=''>—</option>";
     sel.dataset.sig = sig;
   }
-  if (!names.length) { inst = null; currentOut = ""; $("pl-state").textContent = "aucun instrument converti"; return; }
+  if (!names.length) { inst = null; currentOut = ""; $("pl-state").textContent = "no converted instrument"; return; }
   const want = names.includes(currentOut) ? currentOut : names[0];
   if (want !== currentOut || !inst) {
     currentOut = want;
@@ -1030,7 +1034,7 @@ $("pl-inst").addEventListener("change", (e) => {
 });
 $("pl-chord").addEventListener("click", (e) => {
   chordOn = !chordOn;
-  e.currentTarget.textContent = "accords : " + (chordOn ? "on" : "off");
+  e.currentTarget.textContent = "chords: " + (chordOn ? "on" : "off");
   e.currentTarget.classList.toggle("primary", chordOn);
 });
 $("pl-oct-d").addEventListener("click", () => { octaveBase = Math.max(0, octaveBase - 12); renderPiano(); });
@@ -1059,9 +1063,9 @@ renderPiano();
 async function refresh(force) {
   const s = await (await fetchAPI("/api/state")).json();
   $("ver").textContent = `v${s.version}`;
-  $("inbox").textContent = `${s.packs.length} pack${s.packs.length > 1 ? "s" : ""} · ${fmt(s.in_bytes)} · ${fmt(s.disk.free)} libres`;
+  $("inbox").textContent = `${s.packs.length} pack${s.packs.length > 1 ? "s" : ""} · ${fmt(s.in_bytes)} · ${fmt(s.disk.free)} free`;
   $("outdir").textContent = s.out;
-  $("foottime").textContent = new Date().toLocaleString("fr-FR");
+  $("foottime").textContent = new Date().toLocaleString("en-GB");
   if (s.job && s.job.running && !pollJob) pollJob = setInterval(refreshJob, 900);
 
   const sig = JSON.stringify([s.packs.map(p => [p.name, p.size, p.containers, p.converted]),
@@ -1076,9 +1080,9 @@ async function refresh(force) {
   if (!s.packs.length) {
     const e = document.createElement("div");
     e.className = "empty";
-    e.innerHTML = `Aucun pack dans <code>${esc(s.inbox)}</code>.<br>
-      Copie le dossier Kontakt complet (le <code>.nki</code> et son dossier de samples) à cet endroit,
-      ou indique un chemin ci-dessous.`;
+    e.innerHTML = `No pack in <code>${esc(s.inbox)}</code>.<br>
+      Copy the full Kontakt folder (the <code>.nki</code> and its samples folder) there,
+      or give a path below.`;
     e.style.gridColumn = "1 / -1";
     packs.appendChild(e);
   } else s.packs.forEach(p => packs.appendChild(packCard(p)));
@@ -1088,7 +1092,7 @@ async function refresh(force) {
     const e = document.createElement("div");
     e.className = "empty";
     e.style.gridColumn = "1 / -1";
-    e.textContent = "Rien de converti pour l'instant. Le résultat arrive ici, avec une archive à déposer sur la carte SD.";
+    e.textContent = "Nothing converted yet. The result lands here, with an archive ready for the SD card.";
     outs.appendChild(e);
   } else s.outputs.forEach(o => outs.appendChild(outCard(o)));
 
@@ -1096,7 +1100,7 @@ async function refresh(force) {
   if (!s.history.length) {
     const e = document.createElement("div");
     e.className = "empty";
-    e.textContent = "Rien encore : chaque dépôt, conversion et suppression s'inscrit ici.";
+    e.textContent = "Nothing yet: every upload, conversion and deletion is logged here.";
     hist.appendChild(e);
   } else s.history.slice(0, 25).forEach(h => hist.appendChild(historyRow(h)));
 }

@@ -71,7 +71,7 @@ def analyze_pack(path: Path) -> dict:
     try:
         stamp = path.stat().st_mtime
     except OSError:
-        return {"ok": False, "error": "chemin introuvable"}
+        return {"ok": False, "error": "path not found"}
     with ANALYSIS_LOCK:
         hit = ANALYSIS.get(key)
         if hit and hit[0] == stamp:
@@ -108,7 +108,7 @@ def _analyze_dir(path: Path, key: str = "", stamp: float = 0.0) -> dict:
     try:
         proc = subprocess.run(cmd, capture_output=True, text=True, timeout=600)
     except subprocess.TimeoutExpired:
-        return {"ok": False, "error": "analyse trop longue (pack énorme ?)"}
+        return {"ok": False, "error": "analysis took too long (huge pack?)"}
     zones = []
     for line in proc.stdout.splitlines():
         m = ZONE_RE.search(line)
@@ -123,7 +123,7 @@ def _analyze_dir(path: Path, key: str = "", stamp: float = 0.0) -> dict:
         zones[-1]["root"] = int(root_note.group(1)) if root_note else 60
         zones[-1]["name"] = name.group(1) if name else ""
     if not zones:
-        return {"ok": False, "error": "aucune zone lisible"}
+        return {"ok": False, "error": "no readable zone"}
     data = {"ok": True, "zones": zones, "count": len(zones), "source": source}
     if key:
         with ANALYSIS_LOCK:
@@ -247,7 +247,7 @@ def describe_pack(path: Path) -> dict:
     if path.is_file() and convert.is_archive(path):
         data = {"name": path.name, "path": str(path), "containers": 0, "instruments": 0,
                 "multis": 0, "samples": 0, "size": path.stat().st_size,
-                "kind": "archive", "detail": "archive — décompressée à la conversion",
+                "kind": "archive", "detail": "archive — unpacked on conversion",
                 "mtime": int(path.stat().st_mtime)}
         _PACK_CACHE[key] = (time.time(), data)
         return data
@@ -291,7 +291,7 @@ def describe_output(folder: Path) -> dict:
         info["zip"] = zip_path.name
         info["zip_size"] = zip_path.stat().st_size
     if elmulti is None:
-        info["issues"].append("pas de .elmulti")
+        info["issues"].append("no .elmulti")
         return info
     try:
         doc = tomllib.loads(elmulti.read_text(encoding="utf-8", errors="replace"))
@@ -368,9 +368,9 @@ def start_rebuild_job(source: Path, rel: str, opts: dict) -> tuple[bool, str]:
     """Reconstruit un instrument depuis un dossier de WAV (kit ou hauteurs)."""
     with JOB_LOCK:
         if JOB["running"]:
-            return False, "un travail est déjà en cours"
+            return False, "a job is already running"
         JOB.update({"running": True, "name": source.name, "started": time.time(),
-                    "pct": 0.0, "phase": "départ", "detail": "", "log": [],
+                    "pct": 0.0, "phase": "starting", "detail": "", "log": [],
                     "result": None, "error": "", "opts": opts})
 
     def progress(pct: float, phase: str, detail: str) -> None:
@@ -383,7 +383,7 @@ def start_rebuild_job(source: Path, rel: str, opts: dict) -> tuple[bool, str]:
     def run() -> None:
         tmp = WORK / "rebuild-in"
         try:
-            job_log(f"reconstruction {opts.get('mode')} depuis {rel or source.name}")
+            job_log(f"rebuild {opts.get('mode')} from {rel or source.name}")
             progress(1, "extraction", rel or source.name)
             shutil.rmtree(tmp, ignore_errors=True)
             rels = opts.get("_rels") or [rel]
@@ -405,41 +405,41 @@ def start_rebuild_job(source: Path, rel: str, opts: dict) -> tuple[bool, str]:
                 job_log(f"{Path(inst['folder']).name} — {inst['zones']} notes / "
                         f"{inst['slots']} tranches, {human(inst['bytes'])}")
                 if inst.get("mode") == "pitch":
-                    job_log(f"    hauteurs : {stats.get('detected', 0)} samples exploitables, "
-                            f"{stats.get('dropped', 0)} écartés, justesse "
+                    job_log(f"    pitch: {stats.get('detected', 0)} usable samples, "
+                            f"{stats.get('dropped', 0)} dropped, accuracy "
                             f"{stats.get('detune', 0):.2f} demi-ton")
                 else:
-                    job_log(f"    kit : {inst['zones']} samples posés sur les touches")
+                    job_log(f"    kit: {inst['zones']} samples laid on the keys")
             for err in res.get("errors", []):
                 job_log("✗ " + err)
             if not res.get("ok"):
-                job_log("✗ aucune sortie produite")
+                job_log("✗ no output produced")
             with JOB_LOCK:
-                JOB.update({"running": False, "pct": 100.0, "phase": "terminé",
+                JOB.update({"running": False, "pct": 100.0, "phase": "done",
                             "result": res, "detail": ""})
-            history_add("reconstruit", source.name, int(res.get("bytes") or 0),
-                        opts.get("mode", "pitch"), "ok" if res.get("ok") else "échec")
+            history_add("rebuilt", source.name, int(res.get("bytes") or 0),
+                        opts.get("mode", "pitch"), "ok" if res.get("ok") else "failed")
         except Exception as exc:
             shutil.rmtree(tmp, ignore_errors=True)
             job_log("erreur : " + str(exc))
             job_log(traceback.format_exc(limit=3))
             with JOB_LOCK:
-                JOB.update({"running": False, "phase": "échec", "error": str(exc)})
+                JOB.update({"running": False, "phase": "failed", "error": str(exc)})
 
     threading.Thread(target=run, daemon=True).start()
-    return True, "reconstruction lancée"
+    return True, "rebuild started"
 
 
 def start_job(path: str, opts: dict | None = None) -> tuple[bool, str]:
     opts = opts or {}
     with JOB_LOCK:
         if JOB["running"]:
-            return False, "une conversion est déjà en cours"
+            return False, "a conversion is already running"
         target = Path(path).expanduser()
         if not target.exists():
-            return False, f"chemin introuvable : {target}"
+            return False, f"path not found: {target}"
         JOB.update({"running": True, "name": target.name, "started": time.time(),
-                    "pct": 0.0, "phase": "départ", "detail": "", "log": [],
+                    "pct": 0.0, "phase": "starting", "detail": "", "log": [],
                     "result": None, "error": "", "opts": opts})
 
     def progress(pct: float, phase: str, detail: str) -> None:
@@ -479,22 +479,22 @@ def start_job(path: str, opts: dict | None = None) -> tuple[bool, str]:
                 for warn in inst["warnings"]:
                     job_log(f"! {warn}")
             if not res.get("instruments"):
-                job_log(res.get("log", "")[-1500:] or "aucun instrument produit")
+                job_log(res.get("log", "")[-1500:] or "no instrument produced")
             with JOB_LOCK:
-                JOB.update({"running": False, "pct": 100.0, "phase": "terminé",
+                JOB.update({"running": False, "pct": 100.0, "phase": "done",
                             "result": res, "detail": ""})
             ok = bool(res.get("instruments")) and all(i.get("ok") for i in res["instruments"])
             produced = sum(int(i.get("bytes") or 0) for i in res.get("instruments", []))
             history_add("convert", target.name, produced, res.get("kind", ""),
-                        "ok" if ok else "échec")
+                        "ok" if ok else "failed")
         except Exception as exc:
             job_log("erreur : " + str(exc))
             job_log(traceback.format_exc(limit=3))
             with JOB_LOCK:
-                JOB.update({"running": False, "phase": "échec", "error": str(exc)})
+                JOB.update({"running": False, "phase": "failed", "error": str(exc)})
 
     threading.Thread(target=run, daemon=True).start()
-    return True, "conversion lancée"
+    return True, "conversion started"
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -515,7 +515,7 @@ class Handler(BaseHTTPRequestHandler):
 
     def send_file(self, path: Path, download: bool = False) -> None:
         if not path.is_file():
-            self.send_json({"error": "fichier absent"}, 404)
+            self.send_json({"error": "file missing"}, 404)
             return
         ctype = mimetypes.guess_type(path.name)[0] or "application/octet-stream"
         self.send_response(200)
@@ -552,7 +552,7 @@ class Handler(BaseHTTPRequestHandler):
         elif route == "/api/instruments":
             path = (query.get("path") or [""])[0]
             if not path:
-                self.send_json({"ok": False, "error": "chemin manquant"}, 400)
+                self.send_json({"ok": False, "error": "missing path"}, 400)
                 return
             target = Path(path).expanduser().resolve()
             try:
@@ -573,7 +573,7 @@ class Handler(BaseHTTPRequestHandler):
         elif route == "/api/wavfolders":
             path = (query.get("path") or [""])[0]
             if not path:
-                self.send_json({"ok": False, "error": "chemin manquant"}, 400)
+                self.send_json({"ok": False, "error": "missing path"}, 400)
                 return
             target = Path(path).expanduser().resolve()
             try:
@@ -583,7 +583,7 @@ class Handler(BaseHTTPRequestHandler):
         elif route == "/api/estimate":
             path = (query.get("path") or [""])[0]
             if not path:
-                self.send_json({"ok": False, "error": "chemin manquant"}, 400)
+                self.send_json({"ok": False, "error": "missing path"}, 400)
                 return
             try:
                 self.send_json(estimate(
@@ -600,7 +600,7 @@ class Handler(BaseHTTPRequestHandler):
             fname = posixpath.basename((query.get("f") or [""])[0])
             target = (OUT / folder / fname).resolve()
             if not folder or not fname or not target.is_relative_to(OUT.resolve()):
-                self.send_json({"error": "chemin refusé"}, 400)
+                self.send_json({"error": "path refused"}, 400)
                 return
             self.send_file(target)
         elif route == "/api/download":
@@ -626,24 +626,24 @@ class Handler(BaseHTTPRequestHandler):
         folder = (q.get("folder") or [""])[0].strip()[:120]
         rel = (q.get("rel") or [""])[0].strip()[:500]
         if length <= 0:
-            self.send_json({"error": "fichier vide"}, 400)
+            self.send_json({"error": "empty file"}, 400)
             return
         free = shutil.disk_usage(INBOX).free
         if length > free * 0.95:
-            self.send_json({"error": f"pas assez d'espace libre ({human(free)})"}, 507)
+            self.send_json({"error": f"not enough free space ({human(free)})"}, 507)
             return
 
         if folder:
             pack = convert.slug(folder)
             parts = [p for p in rel.replace("\\", "/").split("/") if p not in ("", ".")]
             if not parts or any(p == ".." for p in parts):
-                self.send_json({"error": "chemin refusé"}, 400)
+                self.send_json({"error": "path refused"}, 400)
                 return
             dest = INBOX / pack
             if parts[0] == pack:
                 parts = parts[1:]
             if not parts:
-                self.send_json({"error": "chemin refusé"}, 400)
+                self.send_json({"error": "path refused"}, 400)
                 return
             fresh = not dest.exists()
             for part in parts[:-1]:
@@ -653,7 +653,7 @@ class Handler(BaseHTTPRequestHandler):
         else:
             safe = posixpath.basename(name)
             if not safe or safe.startswith("."):
-                self.send_json({"error": "nom refusé"}, 400)
+                self.send_json({"error": "name refused"}, 400)
                 return
             dest = INBOX / safe
             new_pack = safe
@@ -694,11 +694,11 @@ class Handler(BaseHTTPRequestHandler):
         if url.path == "/api/convert":
             path = (body.get("path") or "").strip()
             if not path:
-                self.send_json({"error": "chemin manquant"}, 400)
+                self.send_json({"error": "missing path"}, 400)
                 return
             resolved = Path(path).expanduser().resolve()
             if not (resolved.is_relative_to(INBOX) or resolved.is_dir() or resolved.is_file()):
-                self.send_json({"error": "chemin refusé"}, 400)
+                self.send_json({"error": "path refused"}, 400)
                 return
             opts = {k: body.get(k) for k in ("mode", "step", "vel", "length", "mono",
                                              "kind", "no_onset", "naming")
@@ -731,7 +731,7 @@ class Handler(BaseHTTPRequestHandler):
                 if back.exists():
                     shutil.move(str(back), str(OUT / back.name))
             _PACK_CACHE.clear()
-            history_add("restauré", dest.name)
+            history_add("restored", dest.name)
             self.send_json({"ok": True, "name": dest.name})
         elif url.path == "/api/trash-empty":
             for base in (TRASH, TRASH_OUT):
@@ -741,17 +741,17 @@ class Handler(BaseHTTPRequestHandler):
                         shutil.rmtree(p, ignore_errors=True)
                     else:
                         p.unlink(missing_ok=True)
-            history_add("corbeille vidée", "")
+            history_add("trash emptied", "")
             self.send_json({"ok": True})
         elif url.path == "/api/rebuild":
             path = (body.get("path") or "").strip()
             rel = (body.get("folder") or "").strip()
             if not path:
-                self.send_json({"error": "chemin manquant"}, 400)
+                self.send_json({"error": "missing path"}, 400)
                 return
             resolved = Path(path).expanduser().resolve()
             if not resolved.exists():
-                self.send_json({"error": "chemin introuvable"}, 400)
+                self.send_json({"error": "path not found"}, 400)
                 return
             o = {k: body.get(k) for k in ("mode", "step", "vel", "length", "mono",
                                           "naming", "base", "no_onset", "limit")
@@ -763,7 +763,7 @@ class Handler(BaseHTTPRequestHandler):
             name = posixpath.basename((body.get("name") or "").strip())
             target = (INBOX / name).resolve()
             if not name or not target.is_relative_to(INBOX.resolve()) or not target.exists():
-                self.send_json({"error": "nom refusé"}, 400)
+                self.send_json({"error": "name refused"}, 400)
                 return
             TRASH.mkdir(parents=True, exist_ok=True)
             dest = TRASH / name
@@ -777,7 +777,7 @@ class Handler(BaseHTTPRequestHandler):
             name = posixpath.basename((body.get("name") or "").strip())
             folder = OUT / name
             if not name or not folder.is_dir() or not folder.is_relative_to(OUT):
-                self.send_json({"error": "nom refusé"}, 400)
+                self.send_json({"error": "name refused"}, 400)
                 return
             TRASH_OUT.mkdir(parents=True, exist_ok=True)
             dest = TRASH_OUT / name
@@ -787,7 +787,7 @@ class Handler(BaseHTTPRequestHandler):
             archive = OUT / f"{name}.zip"
             if archive.exists():
                 shutil.move(str(archive), str(TRASH_OUT / archive.name))
-            history_add("retiré", name, dir_size(dest), "corbeille")
+            history_add("removed", name, dir_size(dest), "corbeille")
             self.send_json({"ok": True})
         else:
             self.send_json({"error": "inconnu"}, 404)
@@ -798,7 +798,7 @@ def main() -> None:
     ap.add_argument("--port", type=int, default=int(os.environ.get("TONVERK_PORT", 8097)))
     args = ap.parse_args()
     srv = ThreadingHTTPServer(("0.0.0.0", args.port), Handler)
-    print(f"Tonverk atelier → http://0.0.0.0:{args.port}  (entrée {INBOX}, sortie {OUT})", flush=True)
+    print(f"tonverk-multisampler → http://0.0.0.0:{args.port}  (inbox {INBOX}, output {OUT})", flush=True)
     srv.serve_forever()
 
 

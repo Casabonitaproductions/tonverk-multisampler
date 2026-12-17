@@ -20,12 +20,12 @@ from pathlib import Path
 import tonverkize
 
 KINDS = {
-    "auto": "Détection auto",
+    "auto": "Auto-detect",
     "kontakt": "Kontakt (.nki)",
     "sfz": "SFZ / EXS24",
-    "wav": "Pack de WAV",
+    "wav": "WAV pack",
     "serum": "Wavetables Serum",
-    "falcon": "Falcon (WAV récupérés)",
+    "falcon": "Falcon (WAV recovered)",
 }
 
 AUDIO_EXT = (".wav", ".aif", ".aiff", ".flac")
@@ -65,16 +65,16 @@ def detect(path: Path) -> dict:
     if path.is_file():
         suffix = path.suffix.lower()
         if path.name.lower().endswith(ARCHIVE_EXT):
-            return {"kind": "archive", "detail": "archive — décompressée à la conversion"}
+            return {"kind": "archive", "detail": "archive — unpacked on conversion"}
         if suffix in (".nki", ".nkm"):
             return {"kind": "kontakt", "detail": "instrument Kontakt"}
         if suffix in (".sfz", ".exs"):
             return {"kind": "sfz", "detail": "mapping texte"}
         if suffix == ".fxp":
-            return {"kind": "serum", "detail": "preset Serum (.fxp) — voir la limite"}
+            return {"kind": "serum", "detail": "Serum preset (.fxp) — see the limitation"}
         if suffix in (".ufs", ".uvip"):
             return {"kind": "falcon", "detail": "programme UVI/Falcon — mapping non lisible"}
-        return {"kind": "wav", "detail": "fichier audio seul"}
+        return {"kind": "wav", "detail": "single audio file"}
 
     files = list(path.rglob("*"))
     if any(f.suffix.lower() in (".nki", ".nkm") for f in files):
@@ -82,13 +82,13 @@ def detect(path: Path) -> dict:
     if any(f.suffix.lower() in (".sfz", ".exs") for f in files):
         return {"kind": "sfz", "detail": "mapping SFZ/EXS"}
     if any(f.suffix.lower() in (".uvip", ".ufs") for f in files):
-        return {"kind": "falcon", "detail": "banque UVI — samples récupérables, mapping non"}
+        return {"kind": "falcon", "detail": "UVI bank — samples recoverable, mapping not"}
     if any(f.suffix.lower() == ".fxp" for f in files):
         return {"kind": "serum", "detail": "presets Serum (.fxp)"}
 
     audio = [f for f in files if f.suffix.lower() in AUDIO_EXT]
     if not audio:
-        return {"kind": "wav", "detail": "aucun audio reconnu"}
+        return {"kind": "wav", "detail": "no audio recognised"}
 
     name_hint = any(mark in str(path).lower() for mark in WAVETABLE_MARKS)
     short_cycles = 0

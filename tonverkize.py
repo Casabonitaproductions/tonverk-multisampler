@@ -230,7 +230,7 @@ def build_files(folder: Path, elmulti: Path, *, step: int, vel_layers: int,
     parsed = parse_elmulti(elmulti)
     chosen = choose(parsed["zones"], step, vel_layers)
     if not chosen:
-        return {"ok": False, "reason": "aucune zone exploitable"}
+        return {"ok": False, "reason": "no usable zone"}
 
     before_slots = sum(len(l["slots"]) for z in parsed["zones"] for l in z["layers"])
     before_bytes = sum(p.stat().st_size for p in folder.iterdir() if p.suffix.lower() == ".wav")
@@ -333,7 +333,7 @@ def build_chain(folder: Path, elmulti: Path, *, step: int, vel_layers: int,
     parsed = parse_elmulti(elmulti)
     chosen = choose(parsed["zones"], step, vel_layers)
     if not chosen:
-        return {"ok": False, "reason": "aucune zone exploitable"}
+        return {"ok": False, "reason": "no usable zone"}
 
     before_slots = sum(len(l["slots"]) for z in parsed["zones"] for l in z["layers"])
     before_bytes = sum(p.stat().st_size for p in folder.iterdir() if p.suffix.lower() == ".wav")
@@ -363,7 +363,7 @@ def build_chain(folder: Path, elmulti: Path, *, step: int, vel_layers: int,
                 if p != params:
                     # mélange mono/stéréo ou de résolutions : on ne chaîne pas
                     tmp_chain.unlink(missing_ok=True)
-                    return {"ok": False, "reason": f"formats audio hétérogènes ({src.name})"}
+                    return {"ok": False, "reason": f"mixed audio formats ({src.name})"}
                 if first:
                     out.setnchannels(p[0])
                     out.setsampwidth(p[1])
@@ -375,7 +375,7 @@ def build_chain(folder: Path, elmulti: Path, *, step: int, vel_layers: int,
 
     if params is None or not plan:
         tmp_chain.unlink(missing_ok=True)
-        return {"ok": False, "reason": "aucun échantillon lisible"}
+        return {"ok": False, "reason": "no readable sample"}
 
     keep_loop_flags = keep_loops   # les boucles ne sont pas réécrites : voir le rapport
     lines = ["# ELEKTRON MULTI-SAMPLE MAPPING FORMAT", "version = 0", f"name = '{name}'", ""]

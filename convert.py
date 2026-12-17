@@ -117,17 +117,17 @@ def run_cwm(root: Path, source: str, out_dir: Path, *, max_samples: int = 0,
         elif line.startswith("Storing:"):
             stored += 1
             if progress:
-                progress(-1, "écriture", f"{stored} échantillons écrits")
+                progress(-1, "writing", f"{stored} samples written")
         elif progress and ("Analyzing:" in line or "Detected " in line):
             progress(-1, "log", line[-140:])
         if time.time() - started > timeout:
             proc.kill()
-            lines.append("délai dépassé")
+            lines.append("timeout")
             break
         if time.time() - last_line > 90 and proc.poll() is None:
             proc.kill()
-            lines.append("arrêté : plus aucune sortie pendant 90 s "
-                         "(échantillons introuvables, CWM scanne le disque)")
+            lines.append("stopped: no output for 90 s "
+                         "(samples not found, CWM is scanning the disk)")
             break
     rc = proc.wait()
     return rc, "\n".join(lines)
@@ -154,7 +154,7 @@ def lint_elmulti(elmulti: Path) -> dict:
     try:
         doc = tomllib.loads(text)
     except Exception as exc:
-        report["issues"].append(f"fichier illisible ({exc})")
+        report["issues"].append(f"unreadable file ({exc})")
         return report
 
     zones = doc.get("key-zones", [])
@@ -169,7 +169,7 @@ def lint_elmulti(elmulti: Path) -> dict:
             if isinstance(v, (int, float)):
                 vels.append(float(v))
                 if float(v) <= 0:
-                    report["issues"].append("layer de vélocité à 0.0 (rejeté par le Tonverk)")
+                    report["issues"].append("velocity layer at 0.0 (rejected by the Tonverk)")
             slots = layer.get("sample-slots", []) or []
             if len(slots) > 1:
                 pass  # round-robin : normal
@@ -177,7 +177,7 @@ def lint_elmulti(elmulti: Path) -> dict:
                 report["slots"] += 1
                 name = slot.get("sample")
                 if not name:
-                    report["issues"].append("slot sans nom d'échantillon")
+                    report["issues"].append("slot without a sample name")
                     continue
                 if name not in report["samples"]:
                     report["samples"].append(name)
@@ -187,7 +187,7 @@ def lint_elmulti(elmulti: Path) -> dict:
                     report["loops"] += 1
                     ls, le = slot.get("loop-start"), slot.get("loop-end")
                     if not isinstance(ls, int) or not isinstance(le, int) or le <= ls:
-                        report["issues"].append(f"boucle invalide sur {name}")
+                        report["issues"].append(f"invalid loop on {name}")
     if vels:
         report["velocity_min"], report["velocity_max"] = round(min(vels), 6), round(max(vels), 6)
 
@@ -207,16 +207,16 @@ def lint_elmulti(elmulti: Path) -> dict:
         report["bits"][info["bits"]] = report["bits"].get(info["bits"], 0) + 1
         report["channels"][info["channels"]] = report["channels"].get(info["channels"], 0) + 1
         if info["rate"] != 48000:
-            report["warnings"].append(f"{name} à {info['rate']} Hz")
+            report["warnings"].append(f"{name} at {info['rate']} Hz")
         if info["bits"] not in (16, 24, 32):
             report["warnings"].append(f"{name} en {info['bits']} bits")
         if info["channels"] not in (1, 2):
             report["issues"].append(f"{name} : {info['channels']} canaux")
     report["bytes"] = total_bytes
     if report["missing"]:
-        report["issues"].append(f"{len(report['missing'])} échantillon(s) référencé(s) mais absent(s)")
+        report["issues"].append(f"{len(report['missing'])} referenced sample(s) missing")
     if report["trim_fields"]:
-        report["warnings"].append("trim-start/trim-end présents : le Tonverk peut refuser le preset")
+        report["warnings"].append("trim-start/trim-end present: the Tonverk may reject the preset")
     if report["slots"] > MAX_SLOTS_PER_PROJECT:
         report["warnings"].append(f"{report['slots']} slots > {MAX_SLOTS_PER_PROJECT} (limite projet)")
     if total_bytes > MAX_RAM_PER_PROJECT_GB * 1024 ** 3:
@@ -249,8 +249,8 @@ def _convert_serum(path: Path, out_root: Path, result: dict, progress=None) -> d
         report = lint_elmulti(info["elmulti"])
         if info.get("truncated"):
             report["warnings"].append(
-                f"wavetable de {info['source_frames']} images : seule la première "
-                f"trame ({info['cycle']} points) est jouée, en boucle")
+                f"wavetable of {info['source_frames']} frames: only the first "
+                f"frame ({info['cycle']} points) plays, looped")
         archive = zip_folder(info["folder"])
         report.update({"folder": str(info["folder"]), "zip": str(archive),
                        "zip_bytes": archive.stat().st_size, "shape": None})
@@ -258,7 +258,7 @@ def _convert_serum(path: Path, out_root: Path, result: dict, progress=None) -> d
         result["instruments"].append(report)
     result["ok"] = bool(result["instruments"]) and all(i["ok"] for i in result["instruments"])
     if not built:
-        result["log"] = "aucun fichier wavetable exploitable dans ce dossier"
+        result["log"] = "no usable wavetable file in this folder"
     return result
 
 
@@ -289,7 +289,7 @@ def stage_subset(archive: Path, nki_name: str, dest: Path, *, mic: str = "auto",
         nki = next((i for i in infos
                     if i.filename == nki_name or i.filename.endswith("/" + nki_name)), None)
         if nki is None:
-            raise RuntimeError(f".nki introuvable dans l'archive : {nki_name}")
+            raise RuntimeError(f".nki not found in the archive: {nki_name}")
 
         samples = [i for i in infos if i.filename.lower().endswith((".wav", ".ncw"))]
         mics = sorted({m.group(1) for i in samples
@@ -328,7 +328,7 @@ def stage_subset(archive: Path, nki_name: str, dest: Path, *, mic: str = "auto",
             kept.append(info)
 
         if progress:
-            progress(-1, "extraction", f"{len(kept)} samples retenus sur {len(samples)}")
+            progress(-1, "extraction", f"{len(kept)} samples kept out of {len(samples)}")
         for info in [nki] + kept:
             zf.extract(info, dest)
 
@@ -366,7 +366,7 @@ def extract_archive(path: Path, dest: Path) -> Path:
     else:
         seven = shutil.which("7z") or shutil.which("7za")
         if not seven:
-            raise RuntimeError("7z absent : impossible d'ouvrir cette archive")
+            raise RuntimeError("7z missing: cannot open this archive")
         subprocess.run([seven, "x", "-y", f"-o{dest}", str(path)],
                        check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     entries = [p for p in dest.iterdir() if not p.name.startswith(".")]
@@ -395,7 +395,7 @@ def convert(path: Path, out_root: Path, *, verbose=True, progress=None,
     extract_dir: Path | None = None
     if not path.exists():
         return {"input": str(path), "containers": [], "instruments": [], "ok": False,
-                "log": f"chemin introuvable : {path}", "kind": kind, "kind_detail": ""}
+                "log": f"path not found: {path}", "kind": kind, "kind_detail": ""}
     if path.is_file() and is_archive(path):
         out_root.mkdir(parents=True, exist_ok=True)
         for stale in out_root.glob(".in-*"):
@@ -409,7 +409,7 @@ def convert(path: Path, out_root: Path, *, verbose=True, progress=None,
         else:
             path = extract_archive(path, target)
         extract_dir = target
-        archive_note = f"archive décompressée : {target}"
+        archive_note = f"archive unpacked: {target}"
     containers = find_containers(path)
     guess = sources.detect(path)
     if kind == "auto":
@@ -432,7 +432,7 @@ def convert(path: Path, out_root: Path, *, verbose=True, progress=None,
                 except OSError:
                     pass
         if progress:
-            progress(-1, "sélection", f"{len(containers) - len(hidden)} instrument(s) retenus")
+            progress(-1, "selection", f"{len(containers) - len(hidden)} instrument(s) kept")
 
     def _restore() -> None:
         for off in hidden:
@@ -448,8 +448,8 @@ def convert(path: Path, out_root: Path, *, verbose=True, progress=None,
 
     if kind in ("kontakt", "sfz"):
         if not containers:
-            result["log"] = ("aucun .nki / .nkm / .sfz trouvé — un pack Kontakt "
-                             "contient au moins un .nki à sa racine ou dans Instruments/")
+            result["log"] = ("no .nki / .nkm / .sfz found — a Kontakt pack "
+                             "holds at least one .nki at its root or in Instruments/")
             _restore()
             return result
 
@@ -459,9 +459,9 @@ def convert(path: Path, out_root: Path, *, verbose=True, progress=None,
         if sample_files > 0:
             break
     if sample_files == 0:
-        result["log"] = ("aucun échantillon (.wav/.ncw) dans le dossier — le pack est "
-                         "incomplet ou le .nki est sorti de son arborescence. Sans samples, "
-                         "ConvertWithMoss part chercher sur tout le disque.")
+        result["log"] = ("no sample (.wav/.ncw) in the folder — the pack is "
+                         "incomplete or the .nki sits outside its tree. Without samples, "
+                         "ConvertWithMoss scans the whole disk.")
         return result
 
     out_root.mkdir(parents=True, exist_ok=True)
@@ -496,7 +496,7 @@ def convert(path: Path, out_root: Path, *, verbose=True, progress=None,
                                        trim_unit=trim_unit, trim_onset=trim_onset)
             if not shape.get("ok"):
                 report = lint_elmulti(elmulti)
-                report["issues"].append(f"chaîne impossible : {shape.get('reason')}")
+                report["issues"].append(f"chain not possible: {shape.get('reason')}")
                 report.update({"folder": str(final), "zip": "", "zip_bytes": 0, "ok": False})
                 result["instruments"].append(report)
                 continue
@@ -506,10 +506,10 @@ def convert(path: Path, out_root: Path, *, verbose=True, progress=None,
         report.update({"folder": str(final), "zip": str(archive),
                        "zip_bytes": archive.stat().st_size, "shape": shape})
         if shape and shape.get("dropped_loops"):
-            report["warnings"].append("boucles d'origine retirées (une chaîne samplée n'en a pas)")
+            report["warnings"].append("original loops removed (a chained sample has none)")
         if kind == "falcon":
-            report["warnings"].append("Falcon : mapping déduit des noms de fichiers — vérifier "
-                                      "les hauteurs à l'oreille")
+            report["warnings"].append("Falcon: mapping inferred from file names — check "
+                                      "the pitches by ear")
         if shape:
             report["warnings"] = [w for w in report["warnings"] if "trim-start" not in w]
         report["ok"] = not report["issues"]
@@ -520,17 +520,17 @@ def convert(path: Path, out_root: Path, *, verbose=True, progress=None,
     result["ok"] = bool(result["instruments"]) and all(i["ok"] for i in result["instruments"])
     if not result["ok"] and "encrypted sub-tree" in result.get("log", ""):
         result["log"] += (
-            "\n→ instrument Kontakt CHIFFRÉ (librairie Kontakt Player) : le mapping est protégé, "
-            "ConvertWithMoss ne peut pas le lire.\n"
-            "  Les WAV du pack, eux, sont lisibles. Trois issues :\n"
-            "  1. Kontakt complet : ouvrir l'instrument puis « Save as… » un .nki non chiffré "
-            "à côté des samples, et convertir ce nouveau fichier ;\n"
-            "  2. Auto Sampler du Tonverk : jouer l'instrument depuis Kontakt et le sampler "
-            "directement sur la machine — c'est même le rendu le plus fidèle ;\n"
-            "  3. one-shots : convertir les WAV (Raw Sounds / Preset Exports) en instrument "
-            "non tempéré, une zone par sample.")
+            "\n→ ENCRYPTED Kontakt instrument (Kontakt Player library): the mapping is protected, "
+            "ConvertWithMoss cannot read it.\n"
+            "  The pack's WAVs are readable though. Three ways out:\n"
+            "  1. Full Kontakt: open the instrument then « Save as… » an unencrypted .nki "
+            "next to the samples, and convert that new file;\n"
+            "  2. Tonverk Auto Sampler: play the instrument from Kontakt and sample it "
+            "straight onto the machine — the most faithful rendering of all;\n"
+            "  3. one-shots: convert the WAVs (Raw Sounds / Preset Exports) into an untuned "
+            "instrument, one zone per sample.")
     if not folders:
-        result["log"] += "\naucun .elmulti produit — voir les erreurs ci-dessus"
+        result["log"] += "\nno .elmulti produced — see the errors above"
     _restore()
     if extract_dir:
         shutil.rmtree(extract_dir, ignore_errors=True)
@@ -540,24 +540,24 @@ def convert(path: Path, out_root: Path, *, verbose=True, progress=None,
 def main(argv: list[str]) -> int:
     import argparse
     ap = argparse.ArgumentParser(description="Kontakt → Tonverk (.elmulti)")
-    ap.add_argument("path", help="pack, .nki, .nkm ou .sfz")
+    ap.add_argument("path", help="pack, .nki, .nkm or .sfz")
     ap.add_argument("--out", default=str(Path.home() / "Musique/OUT"))
     ap.add_argument("--max-samples", type=int, default=0)
     ap.add_argument("--mono", action="store_true")
     ap.add_argument("--mode", choices=("tonverk", "fichiers"), default="tonverk",
-                    help="tonverk = un échantillon tous les N demi-tons + chaîne WAV unique")
-    ap.add_argument("--step", type=int, default=3, help="1 échantillon tous les N demi-tons (0/1 = tous)")
-    ap.add_argument("--vel", type=int, default=1, help="nombre de couches de vélocité (0 = toutes)")
-    ap.add_argument("--length", type=float, default=0.0, help="durée max par note en secondes (0 = entier)")
+                    help="tonverk = one sample every N semitones + single chained WAV")
+    ap.add_argument("--step", type=int, default=3, help="1 sample every N semitones (0/1 = all)")
+    ap.add_argument("--vel", type=int, default=1, help="number of velocity layers (0 = all)")
+    ap.add_argument("--length", type=float, default=0.0, help="max duration per note in seconds (0 = full)")
     ap.add_argument("--trim-unit", choices=("frames", "interleaved"), default="frames",
-                    help="unité des trim-* : images par canal (défaut) ou échantillons entrelacés")
+                    help="unit of trim-*: frames per channel (default) or interleaved samples")
     ap.add_argument("--kind", choices=("auto", "kontakt", "sfz", "wav", "serum", "falcon"),
-                    default="auto", help="type de pack (détecté par défaut)")
+                    default="auto", help="pack type (auto-detected by default)")
     ap.add_argument("--no-onset-trim", action="store_true",
-                    help="ne pas couper le silence avant l'attaque")
+                    help="do not trim the silence before the attack")
     ap.add_argument("--naming", choices=("note", "index", "chain"), default="note",
-                    help="forme de sortie : fichiers par note (bibliothèque), "
-                         "numérotation courte, ou chaîne unique (autosampler)")
+                    help="output shape: per-note files (library), "
+                         "short numbering, or single chain (autosampler)")
     ap.add_argument("--json", action="store_true")
     args = ap.parse_args(argv)
 
@@ -575,7 +575,7 @@ def main(argv: list[str]) -> int:
         print(json.dumps(res, ensure_ascii=False, indent=1))
     else:
         if not res["instruments"]:
-            print("✗ " + (res.get("log") or "aucun instrument produit"))
+            print("✗ " + (res.get("log") or "no instrument produced"))
         for inst in res["instruments"]:
             shape = inst.get("shape") or {}
             print(f"\n{inst['file']} — {inst['zones']} zones, {inst['layers']} layers, "
